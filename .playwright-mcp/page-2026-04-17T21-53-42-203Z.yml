@@ -1,0 +1,73 @@
+- generic [active] [ref=e1]:
+  - img
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]: aws
+      - generic [ref=e6]:
+        - text: Knowledge Check
+        - emphasis [ref=e7]: DVA-C02 drill
+    - navigation [ref=e8]:
+      - generic [ref=e9]: Services
+      - generic [ref=e10]: Resource Groups
+      - generic [ref=e11]: Favorites
+    - generic [ref=e12]:
+      - generic [ref=e13]: us-east-1
+      - generic [ref=e14]: learner@cymm
+  - generic [ref=e15]: Console › Developer › Knowledge Check
+  - main [ref=e16]:
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e19]: DVA-C02 · active recall drill
+        - heading "Consolidate what you've learned so far." [level=1] [ref=e20]
+        - paragraph [ref=e21]: A focused knowledge check across IAM, EC2 fundamentals, EC2 instance storage, and ELB + ASG. Every answer is backed by a link to the official AWS documentation — so you're drilling facts, not folklore.
+        - button "Begin drill Enter" [ref=e23] [cursor=pointer]:
+          - text: Begin drill
+          - generic [ref=e24]: Enter
+      - generic [ref=e25]:
+        - generic [ref=e26]:
+          - generic [ref=e27]: Last score
+          - generic [ref=e28]: —
+        - generic [ref=e29]:
+          - generic [ref=e30]: questions
+          - generic [ref=e31]: —
+        - generic [ref=e32]:
+          - generic [ref=e33]: mastered
+          - generic [ref=e34]: 0 / 79
+        - generic [ref=e35]:
+          - generic [ref=e36]: sessions
+          - generic [ref=e37]: "0"
+    - generic [ref=e38]:
+      - generic [ref=e39] [cursor=pointer]:
+        - generic [ref=e40]:
+          - generic [ref=e41]: IAM
+          - generic [ref=e42]: 18 Q
+        - heading "IAM" [level=3] [ref=e43]
+        - paragraph [ref=e44]: Users, groups, roles, policies, STS.
+      - generic [ref=e45] [cursor=pointer]:
+        - generic [ref=e46]:
+          - generic [ref=e47]: EC2
+          - generic [ref=e48]: 18 Q
+        - heading "EC2 Fundamentals" [level=3] [ref=e49]
+        - paragraph [ref=e50]: Instances, SGs, IMDSv2, pricing, placement.
+      - generic [ref=e51] [cursor=pointer]:
+        - generic [ref=e52]:
+          - generic [ref=e53]: STG
+          - generic [ref=e54]: 18 Q
+        - heading "EC2 Instance Storage" [level=3] [ref=e55]
+        - paragraph [ref=e56]: EBS, Instance Store, EFS, snapshots.
+      - generic [ref=e57] [cursor=pointer]:
+        - generic [ref=e58]:
+          - generic [ref=e59]: ELB
+          - generic [ref=e60]: 25 Q
+        - heading "ELB + ASG" [level=3] [ref=e61]
+        - paragraph [ref=e62]: Load balancers, target groups, health checks, ASG scaling.
+    - generic [ref=e63]:
+      - generic [ref=e64]: Order
+      - generic [ref=e65]:
+        - generic [ref=e66] [cursor=pointer]: All selected questions shuffled together. Forces context-switching between IAM, EC2, Storage, and ELB/ASG — closer to the real DVA-C02 exam's feel. Random
+        - generic [ref=e67] [cursor=pointer]: Grouped IAM → EC2 → Storage → ELB/ASG. Better when you've just finished studying one area and want to drill it in isolation. By topic
+      - generic [ref=e68]: Mastered
+      - generic [ref=e69]:
+        - generic [ref=e70] [cursor=pointer]: Every question is fair game, even ones you got right on previous runs. Include
+        - generic [ref=e71] [cursor=pointer]: Questions you answered correctly on the FIRST try in any past session are filtered out. Shrinks the deck to your weak spots over time. Stored locally in your browser. Skip
+      - generic [ref=e72]: "79 questions · sources: docs.aws.amazon.com"

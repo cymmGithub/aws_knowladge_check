@@ -1,0 +1,2091 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Knowledge Check — IAM · EC2 · Storage · ELB+ASG · DVA-C02 Drill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:            #0F1B2D;
+    --bg-deep:       #0A1220;
+    --surface:       #1A2432;
+    --surface-2:     #232F3E;
+    --surface-hover: #2A3848;
+    --border:        #3B4754;
+    --border-soft:   #2B3644;
+    --text:          #EAEDED;
+    --text-muted:    #8B9196;
+    --text-dim:      #5C6570;
+    --accent:        #FF9900;
+    --accent-dim:    #CC7A00;
+    --accent-glow:   rgba(255,153,0,0.35);
+    --green:         #1D8102;
+    --green-bg:      rgba(29,129,2,0.14);
+    --red:           #D13212;
+    --red-bg:        rgba(209,50,18,0.14);
+    --blue:          #0073BB;
+    --blue-bg:       rgba(0,115,187,0.14);
+    --radius:        4px;
+    --radius-lg:     6px;
+    --tile-iam:      #DD344C;
+    --tile-ec2:      #ED7100;
+    --tile-stg:      #7AA116;
+    --shadow-card:   0 1px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.02);
+    --shadow-inset:  inset 0 0 0 1px var(--border);
+  }
+
+  *,*::before,*::after { box-sizing: border-box; }
+  html,body { margin:0; padding:0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "Figtree", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    font-feature-settings: "ss01","cv11";
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+
+  /* ---------- Atmospheric backdrop ---------- */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(255,153,0,0.06), transparent 60%),
+      radial-gradient(800px 500px at -10% 30%, rgba(0,115,187,0.06), transparent 60%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+  }
+  .backdrop::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 120% 80% at 50% 30%, #000 40%, transparent 100%);
+  }
+  .hex-glyphs {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    opacity: 0.10;
+  }
+
+  /* ---------- Top Nav (AWS Console style) ---------- */
+  .topbar {
+    position: relative; z-index: 5;
+    display: flex; align-items: center;
+    height: 44px;
+    background: #161E2D;
+    border-bottom: 1px solid var(--border-soft);
+    padding: 0 16px;
+    gap: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; letter-spacing: -0.01em;
+  }
+  .brand-tile {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #161E2D;
+    font-weight: 800; font-size: 11px; letter-spacing: 0.02em;
+    border-radius: 3px;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .brand-service {
+    font-size: 13px; color: var(--text); font-weight: 600;
+  }
+  .brand-service em {
+    color: var(--text-muted); font-style: normal; font-weight: 400; margin-left: 6px;
+  }
+  .topbar-nav {
+    display: flex; gap: 18px; color: var(--text-muted); font-size: 13px;
+    margin-left: 14px;
+  }
+  .topbar-nav a { color: var(--text-muted); text-decoration: none; cursor: default; }
+  .topbar-right {
+    margin-left: auto; display: flex; gap: 12px; align-items: center;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .region-chip {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--text);
+    padding: 3px 8px; border: 1px solid var(--border);
+    border-radius: 3px; font-size: 11px; background: var(--bg-deep);
+  }
+
+  /* ---------- Breadcrumb ---------- */
+  .breadcrumb {
+    position: relative; z-index: 4;
+    font-size: 12px; color: var(--text-muted);
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border-soft);
+    background: rgba(10,18,32,0.4);
+    backdrop-filter: blur(6px);
+  }
+  .breadcrumb .sep { color: var(--text-dim); margin: 0 8px; }
+  .breadcrumb .current { color: var(--text); }
+
+  /* ---------- Main shell ---------- */
+  .shell {
+    position: relative; z-index: 3;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  /* ---------- Start screen ---------- */
+  .start {
+    display: grid; gap: 28px;
+    animation: fadeUp 0.5s ease both;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .hero {
+    display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px;
+    padding: 32px; background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content:""; position:absolute; inset:0;
+    background: radial-gradient(600px 200px at 100% 0%, rgba(255,153,0,0.08), transparent 70%);
+    pointer-events:none;
+  }
+  .eyebrow {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .hero h1 {
+    font-size: 34px; line-height: 1.1; margin: 0 0 14px;
+    font-weight: 700; letter-spacing: -0.02em;
+  }
+  .hero p.lede {
+    font-size: 15px; color: var(--text-muted); max-width: 52ch; margin: 0 0 22px;
+  }
+  .stats-snapshot {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    padding: 18px; background: var(--bg-deep); border: 1px solid var(--border);
+    border-radius: var(--radius); font-family: "JetBrains Mono", monospace;
+  }
+  .stat-row { display: flex; justify-content: space-between; font-size: 12px; }
+  .stat-row .k { color: var(--text-muted); }
+  .stat-row .v { color: var(--text); }
+  .stat-row .v.big { font-size: 22px; color: var(--accent); }
+
+  .topic-picker {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+  .topic-tile {
+    position: relative;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    display: grid; gap: 10px;
+    user-select: none;
+  }
+  .topic-tile:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .topic-tile.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px rgba(255,153,0,0.08); }
+  .topic-tile .badge {
+    width: 36px; height: 36px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 700; font-size: 11px;
+    color: #fff;
+    clip-path: polygon(25% 5%, 75% 5%, 98% 50%, 75% 95%, 25% 95%, 2% 50%);
+  }
+  .topic-tile[data-topic="iam"] .badge { background: var(--tile-iam); }
+  .topic-tile[data-topic="ec2"] .badge { background: var(--tile-ec2); }
+  .topic-tile[data-topic="storage"] .badge { background: var(--tile-stg); }
+  .topic-tile h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .topic-tile p { margin: 0; font-size: 12px; color: var(--text-muted); }
+  .topic-tile .count { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--text-dim); }
+
+  .controls {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .controls label.grp {
+    display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--bg-deep);
+    /* NOTE: no overflow:hidden — would clip the tooltip. Inner spans round their own corners. */
+  }
+  .controls label.grp input { display: none; }
+  .controls label.grp span {
+    padding: 7px 14px; font-size: 12px; cursor: pointer;
+    color: var(--text-muted);
+    border-right: 1px solid var(--border);
+    transition: background 0.1s, color 0.1s;
+  }
+  .controls label.grp span:first-child { border-top-left-radius: calc(var(--radius) - 1px); border-bottom-left-radius: calc(var(--radius) - 1px); }
+  .controls label.grp span:last-child { border-right: 0; border-top-right-radius: calc(var(--radius) - 1px); border-bottom-right-radius: calc(var(--radius) - 1px); }
+  .controls label.grp span.sel { background: var(--accent); color: #161E2D; font-weight: 600; }
+  .control-label { font-size: 12px; color: var(--text-muted); font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ---------- Tooltip (data-tip attribute) ---------- */
+  [data-tip] { position: relative; }
+  [data-tip]::before,
+  [data-tip]::after {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    transform: translate(-50%, 4px);
+    z-index: 50;
+  }
+  [data-tip]::before {
+    content: attr(data-tip);
+    width: max-content;
+    max-width: 260px;
+    padding: 10px 12px;
+    background: #0F1724;
+    color: var(--text);
+    font-family: "Figtree", sans-serif;
+    font-size: 12px;
+    line-height: 1.45;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+    white-space: normal;
+    text-align: left;
+  }
+  [data-tip]::after {
+    content: "";
+    bottom: calc(100% + 4px);
+    width: 0; height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid var(--border);
+  }
+  [data-tip]:hover::before,
+  [data-tip]:hover::after,
+  [data-tip]:focus-visible::before,
+  [data-tip]:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition-delay: 0.25s;
+  }
+  /* Force tooltip below when near top of viewport (controls row sits mid-page; this is a safety) */
+  [data-tip-below]::before { bottom: auto; top: calc(100% + 10px); }
+  [data-tip-below]::after  { bottom: auto; top: calc(100% + 4px); border-top: 0; border-bottom: 5px solid var(--border); }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 9px 18px; border-radius: var(--radius); cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    transition: background 0.1s, border-color 0.1s, transform 0.05s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn:hover { background: var(--surface-hover); border-color: var(--accent); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--accent); color: #161E2D; border-color: var(--accent); }
+  .btn.primary:hover { background: #FFAA1F; border-color: #FFAA1F; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { border-color: var(--red); color: var(--red); }
+  .btn.danger:hover { background: var(--red-bg); }
+  .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .kbd {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px; padding: 1px 6px; border: 1px solid var(--border);
+    border-bottom-width: 2px; border-radius: 3px; background: var(--bg-deep);
+    color: var(--text-muted);
+  }
+
+  /* ---------- Quiz layout ---------- */
+  .quiz {
+    display: grid;
+    grid-template-columns: 240px 1fr 360px;
+    gap: 20px;
+    align-items: start;
+  }
+  .rail {
+    position: sticky; top: 18px;
+    padding: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    display: grid; gap: 18px;
+  }
+  .rail h4 {
+    margin: 0 0 8px; font-size: 11px; font-family: "JetBrains Mono", monospace;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted);
+    font-weight: 600;
+  }
+  .progress-bar {
+    height: 4px; background: var(--bg-deep); border-radius: 2px; overflow: hidden;
+  }
+  .progress-bar > span {
+    display: block; height: 100%; background: var(--accent);
+    transition: width 0.25s cubic-bezier(.2,.8,.2,1);
+  }
+  .score-grid {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px;
+    margin-top: 8px;
+  }
+  .score-cell {
+    aspect-ratio: 1/1; border-radius: 2px;
+    background: var(--border-soft);
+  }
+  .score-cell.correct { background: var(--green); }
+  .score-cell.wrong { background: var(--red); }
+  .score-cell.current { outline: 1.5px solid var(--accent); outline-offset: 1px; }
+  .topic-meter { display: grid; gap: 8px; }
+  .topic-meter-row {
+    display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px;
+    font-size: 12px;
+  }
+  .topic-meter-row .badge {
+    width: 22px; height: 22px; font-size: 9px;
+    display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    font-family: "JetBrains Mono", monospace; font-weight: 700;
+    clip-path: polygon(25% 5%, 75% 5%, 98% 50%, 75% 95%, 25% 95%, 2% 50%);
+  }
+  .topic-meter-row[data-topic="iam"] .badge { background: var(--tile-iam); }
+  .topic-meter-row[data-topic="ec2"] .badge { background: var(--tile-ec2); }
+  .topic-meter-row[data-topic="storage"] .badge { background: var(--tile-stg); }
+  .topic-meter-row .frac { font-family: "JetBrains Mono", monospace; color: var(--text-muted); font-size: 11px; }
+
+  /* ---------- Question panel ---------- */
+  .qpanel {
+    padding: 28px 30px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    min-height: 420px;
+    display: grid; gap: 20px; align-content: start;
+    position: relative;
+  }
+  .q-meta {
+    display: flex; align-items: center; gap: 10px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px; color: var(--text-muted);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .q-meta .pill {
+    padding: 3px 9px; border: 1px solid var(--border); border-radius: 2px;
+    background: var(--bg-deep);
+  }
+  .q-meta .pill.topic-iam { border-color: var(--tile-iam); color: var(--tile-iam); }
+  .q-meta .pill.topic-ec2 { border-color: var(--tile-ec2); color: var(--tile-ec2); }
+  .q-meta .pill.topic-storage { border-color: var(--tile-stg); color: var(--tile-stg); }
+  .q-meta .idx { color: var(--accent); font-weight: 600; }
+
+  .q-stem {
+    font-size: 18px; line-height: 1.45;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: var(--text);
+  }
+  .q-stem code {
+    background: var(--bg-deep); padding: 2px 6px; border-radius: 3px;
+    border: 1px solid var(--border-soft); color: var(--accent);
+  }
+
+  .q-diagram {
+    margin: 12px 0;
+    padding: 8px;
+    background: #fdfdfd;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    text-align: center;
+  }
+  .q-diagram img {
+    width: 100%;
+    height: auto;
+    cursor: zoom-in;
+    display: block;
+    border-radius: 2px;
+  }
+  .q-diagram figcaption {
+    margin-top: 6px;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  dialog.q-diagram-modal {
+    border: 1px solid var(--border);
+    background: var(--bg-deep);
+    color: var(--text);
+    padding: 16px;
+    border-radius: var(--radius);
+    max-width: 92vw;
+    max-height: 92vh;
+  }
+  dialog.q-diagram-modal::backdrop {
+    background: rgba(0,0,0,0.75);
+  }
+  dialog.q-diagram-modal img {
+    display: block;
+    max-width: 88vw;
+    max-height: 80vh;
+    width: auto;
+    height: auto;
+    background: #fff;
+    border-radius: 2px;
+  }
+  dialog.q-diagram-modal .modal-cap {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .options { display: grid; gap: 8px; }
+  .opt {
+    display: grid; grid-template-columns: 28px 1fr auto;
+    align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-deep);
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s;
+    animation: optIn 0.3s ease both;
+    position: relative;
+  }
+  @keyframes optIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .opt:hover:not(.locked) { border-color: var(--accent); background: var(--surface-hover); }
+  .opt .num {
+    width: 22px; height: 22px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--text-muted);
+    background: var(--surface);
+  }
+  .opt .body { font-size: 14px; color: var(--text); line-height: 1.4; }
+  .opt .mark { color: var(--text-dim); font-size: 14px; }
+  .opt.selected { border-color: var(--accent); background: rgba(255,153,0,0.06); }
+  .opt.selected .num { border-color: var(--accent); color: var(--accent); background: rgba(255,153,0,0.1); }
+  .opt.correct { border-color: var(--green); background: var(--green-bg); }
+  .opt.correct .num { border-color: var(--green); color: var(--green); background: rgba(29,129,2,0.1); }
+  .opt.correct .mark { color: var(--green); }
+  .opt.wrong { border-color: var(--red); background: var(--red-bg); }
+  .opt.wrong .num { border-color: var(--red); color: var(--red); background: rgba(209,50,18,0.1); }
+  .opt.wrong .mark { color: var(--red); }
+  .opt.locked { cursor: default; }
+  .opt.multi .num { border-radius: 50%; }
+
+  /* Draw underline animation for correct answer */
+  .opt.correct::after {
+    content: ""; position: absolute; left: 16px; right: 16px; bottom: 6px;
+    height: 1.5px; background: var(--green);
+    transform-origin: left;
+    animation: draw 0.4s ease forwards;
+  }
+  @keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  .q-actions {
+    display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    padding-top: 4px;
+  }
+  .q-actions .hints {
+    font-size: 11px; color: var(--text-muted); display: flex; gap: 14px; font-family: "JetBrains Mono", monospace;
+  }
+
+  /* ---------- Explanation panel ---------- */
+  .xpanel {
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    position: sticky; top: 18px;
+    min-height: 200px;
+  }
+  .xpanel.empty { color: var(--text-dim); font-size: 12.5px; font-style: italic; }
+  .x-header {
+    display: flex; align-items: center; gap: 10px;
+    font-family: "JetBrains Mono", monospace; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 14px; color: var(--text-muted);
+  }
+  .x-verdict {
+    padding: 2px 10px; border-radius: 2px; font-weight: 700;
+  }
+  .x-verdict.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); }
+  .x-verdict.no { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); }
+  .x-body { font-size: 13.5px; line-height: 1.55; color: var(--text); }
+  .x-body code { background: var(--bg-deep); padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border-soft); font-size: 0.88em; color: var(--accent); }
+  .x-docs {
+    margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-soft);
+    display: flex; align-items: center; gap: 8px; font-size: 12px;
+  }
+  .x-docs a {
+    color: var(--accent); text-decoration: none; font-weight: 600;
+    word-break: break-all;
+  }
+  .x-docs a:hover { text-decoration: underline; }
+
+  /* ---------- End screen ---------- */
+  .result {
+    display: grid; gap: 20px; animation: fadeUp 0.4s ease both;
+  }
+  .result-hero {
+    padding: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px;
+    align-items: center;
+  }
+  .metric {
+    display: grid; gap: 6px;
+  }
+  .metric .big {
+    font-size: 72px; line-height: 1; font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .metric .sub {
+    font-size: 13px; color: var(--text-muted); font-family: "JetBrains Mono", monospace;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .spark-box {
+    padding: 18px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .spark-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-family: "JetBrains Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+  .spark { width: 100%; height: 72px; display: block; }
+
+  .topic-breakdown {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+  .breakdown-tile {
+    padding: 18px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .breakdown-tile h5 { margin: 0 0 10px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .breakdown-tile .score { font-size: 28px; font-weight: 700; font-family: "JetBrains Mono", monospace; }
+  .breakdown-tile .pct { font-size: 12px; color: var(--text-muted); margin-left: 6px; }
+  .breakdown-tile .bar { margin-top: 10px; height: 4px; background: var(--bg-deep); border-radius: 2px; overflow: hidden; }
+  .breakdown-tile .bar > span { display: block; height: 100%; }
+
+  .result-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ---------- Boot sequence ---------- */
+  .boot-bar {
+    position: fixed; top: 0; left: 0; height: 2px; background: var(--accent);
+    width: 0; z-index: 100;
+    transition: width 0.6s cubic-bezier(.3,.8,.2,1);
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1080px) {
+    .quiz { grid-template-columns: 1fr; }
+    .rail, .xpanel { position: static; }
+    .hero { grid-template-columns: 1fr; }
+    .result-hero { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .shell { padding: 16px; }
+    .topic-picker { grid-template-columns: 1fr; }
+    .hero { padding: 22px; }
+    .hero h1 { font-size: 26px; }
+    .qpanel { padding: 20px; }
+    .q-stem { font-size: 16px; }
+    .topbar-nav { display: none; }
+    .topbar-right > span:not(.region-chip) { display: none; }
+    .region-chip { white-space: nowrap; }
+    .topic-breakdown { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="backdrop"></div>
+<svg class="hex-glyphs" aria-hidden="true">
+  <defs>
+    <pattern id="hexpat" width="140" height="120" patternUnits="userSpaceOnUse" patternTransform="translate(20 20)">
+      <polygon points="35,5 65,5 80,30 65,55 35,55 20,30" fill="none" stroke="#8B9196" stroke-width="0.6"/>
+      <polygon points="95,55 125,55 140,80 125,105 95,105 80,80" fill="none" stroke="#8B9196" stroke-width="0.6"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#hexpat)" />
+</svg>
+
+<div class="boot-bar" id="bootBar"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-tile">aws</span>
+    <span class="brand-service">Knowledge Check <em>DVA-C02 drill</em></span>
+  </div>
+  <nav class="topbar-nav">
+    <a>Services</a><a>Resource Groups</a><a>Favorites</a>
+  </nav>
+  <div class="topbar-right">
+    <span class="region-chip">us-east-1</span>
+    <span>learner@cymm</span>
+  </div>
+</header>
+
+<div class="breadcrumb">
+  Console <span class="sep">›</span>
+  Developer <span class="sep">›</span>
+  <span class="current" id="crumb">Knowledge Check</span>
+</div>
+
+<main class="shell" id="shell">
+  <!-- JS renders here -->
+</main>
+
+<script>
+/* =====================================================================
+   Question bank — every fact cites docs.aws.amazon.com
+   type: 'mcq' (one correct), 'tf' (true/false), 'ms' (multi-select)
+   ===================================================================== */
+const QUESTIONS = [
+  /* ---------- IAM ---------- */
+  { id: "iam-01", diagramId: "iam-users-groups", topic: "iam", type: "mcq",
+    stem: "Which statement best describes the regional scope of IAM?",
+    options: [
+      "IAM is a per-region service — users, groups, roles must be recreated in each region",
+      "IAM is global — users, groups, roles and policies apply across all regions",
+      "IAM is global, but MFA configuration must be redone per region",
+      "IAM starts global but becomes regional when Organizations is enabled"
+    ],
+    correct: [1],
+    explanation: "IAM is a <strong>global service</strong>. An IAM user, group, role or policy you create is automatically available across all AWS regions; there is no per-region replication step.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html"
+  },
+  { id: "iam-02", diagramId: "iam-users-groups", topic: "iam", type: "tf",
+    stem: "A newly created IAM user has the same permissions as the root account by default.",
+    correct: [1],
+    explanation: "<strong>False.</strong> A new IAM user has <strong>no permissions</strong> by default. All access must be explicitly granted via an attached identity-based policy, group membership, or assumption of a role.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_users.html"
+  },
+  { id: "iam-03", topic: "iam", type: "mcq",
+    stem: "What is the maximum number of active access keys an IAM user can hold at one time?",
+    options: ["1", "2", "4", "Unlimited, subject to account quotas"],
+    correct: [1],
+    explanation: "The hard cap is <strong>two access keys per IAM user</strong>. Two is specifically there to enable zero-downtime rotation: create a second, migrate apps, then deactivate and delete the first.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html"
+  },
+  { id: "iam-04", topic: "iam", type: "tf",
+    stem: "The Secret Access Key portion of an IAM access key can be retrieved later via the IAM console.",
+    correct: [1],
+    explanation: "<strong>False.</strong> The secret is shown <strong>only once</strong> — at creation time. If lost, you must delete the key and issue a new one. AWS never stores the secret in a way you can retrieve it.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html"
+  },
+  { id: "iam-05", diagramId: "iam-policy-structure", topic: "iam", type: "mcq",
+    stem: "When IAM evaluates a request, what always overrides every other policy decision?",
+    options: [
+      "The most recently attached Allow",
+      "The policy with the narrowest Resource ARN",
+      "An explicit Deny",
+      "The resource-based policy on the target"
+    ],
+    correct: [2],
+    explanation: "<strong>An explicit Deny always wins.</strong> The evaluation order is: explicit Deny &gt; explicit Allow &gt; implicit (default) Deny. No combination of Allows can override a single Deny.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+  },
+  { id: "iam-06", diagramId: "iam-policy-inherit", topic: "iam", type: "mcq",
+    stem: "A Permissions Boundary combines with a user's identity-based policies using which logic?",
+    options: [
+      "Union — either may allow an action",
+      "Intersection — both must allow an action",
+      "The boundary overrides and grants permissions directly",
+      "The boundary only applies when MFA is present"
+    ],
+    correct: [1],
+    explanation: "Permissions Boundaries <strong>do not grant permissions</strong>. They set a <strong>maximum</strong>. The effective permission is the <strong>intersection</strong> of the identity-based policy and the boundary — both must allow the action.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html"
+  },
+  { id: "iam-07", diagramId: "iam-roles-services", topic: "iam", type: "mcq",
+    stem: "What is the default session duration returned by <code>sts:AssumeRole</code>?",
+    options: ["15 minutes", "30 minutes", "1 hour (3600 s)", "12 hours (43200 s)"],
+    correct: [2],
+    explanation: "Default is <strong>1 hour (3600 s)</strong>. Minimum is 900 s (15 min), maximum is 43200 s (12 h) and is further capped by the role's <code>MaxSessionDuration</code>.",
+    docUrl: "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html"
+  },
+  { id: "iam-08", diagramId: "iam-roles-services", topic: "iam", type: "mcq",
+    stem: "When role chaining (an assumed role assumes another role), the session duration is capped at:",
+    options: ["15 minutes", "1 hour", "6 hours", "12 hours"],
+    correct: [1],
+    explanation: "Role chaining sessions are limited to <strong>1 hour maximum</strong>, regardless of the role's configured <code>MaxSessionDuration</code>. This is a hard STS limit and is a common exam gotcha.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_terms-and-concepts.html"
+  },
+  { id: "iam-09", diagramId: "iam-permissions-json", topic: "iam", type: "mcq",
+    stem: "What is the only valid value for the <code>Version</code> element in an IAM policy document?",
+    options: [
+      "<code>2008-10-17</code>",
+      "<code>2012-10-17</code>",
+      "<code>2020-01-01</code>",
+      "The AWS account creation date"
+    ],
+    correct: [1],
+    explanation: "The current (and required) policy language version is <code>\"2012-10-17\"</code>. <code>2008-10-17</code> is a legacy value that does not support policy variables — never use it in new policies.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_version.html"
+  },
+  { id: "iam-10", diagramId: "iam-policy-structure", topic: "iam", type: "ms",
+    stem: "Which elements are REQUIRED in every policy <em>Statement</em> of an identity-based IAM policy? (select all that apply)",
+    options: [
+      "<code>Effect</code>",
+      "<code>Action</code> (or <code>NotAction</code>)",
+      "<code>Resource</code> (or <code>NotResource</code>)",
+      "<code>Principal</code>",
+      "<code>Condition</code>"
+    ],
+    correct: [0,1,2],
+    explanation: "<strong>Effect, Action and Resource</strong> are required. <code>Principal</code> is only used in <em>resource-based</em> policies (the identity is implicit in identity-based policies). <code>Condition</code> and <code>Sid</code> are optional.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements.html"
+  },
+  { id: "iam-11", diagramId: "iam-users-groups", topic: "iam", type: "tf",
+    stem: "IAM groups can contain other IAM groups (group nesting).",
+    correct: [1],
+    explanation: "<strong>False.</strong> Groups cannot be nested. They can only contain IAM users. A user can, however, belong to multiple groups simultaneously (up to 10).",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_groups.html"
+  },
+  { id: "iam-12", diagramId: "iam-roles-services", topic: "iam", type: "mcq",
+    stem: "How does an EC2 instance obtain the permissions of an IAM role?",
+    options: [
+      "The role's access keys are embedded in the AMI",
+      "Through an Instance Profile attached to the instance",
+      "By calling <code>sts:AssumeRoleWithSAML</code> at boot",
+      "By hardcoding role ARN in user data"
+    ],
+    correct: [1],
+    explanation: "The Instance Profile is the <strong>container</strong> that lets EC2 use an IAM role. When created via the console, AWS makes an instance profile with the same name automatically; via CLI/API you must create it explicitly.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html"
+  },
+  { id: "iam-13", diagramId: "iam-mfa", topic: "iam", type: "mcq",
+    stem: "How many MFA devices can be registered for a single IAM user (or the root user)?",
+    options: ["1", "2", "4", "Up to 8"],
+    correct: [3],
+    explanation: "AWS allows up to <strong>8 MFA devices</strong> per user. Only one needs to be used at sign-in — multiple registrations exist for redundancy (e.g. one virtual TOTP + a hardware security key).",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html"
+  },
+  { id: "iam-14", diagramId: "iam-mfa", topic: "iam", type: "tf",
+    stem: "SMS text-message MFA is a currently recommended MFA method for IAM users.",
+    correct: [1],
+    explanation: "<strong>False.</strong> SMS-based MFA has been deprecated for IAM. Supported methods are passkeys/security keys (recommended, phishing-resistant), virtual TOTP apps, and hardware TOTP tokens.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa.html"
+  },
+  { id: "iam-15", topic: "iam", type: "mcq",
+    stem: "An IAM credential report can be regenerated at most once every:",
+    options: ["15 minutes", "1 hour", "4 hours", "24 hours"],
+    correct: [2],
+    explanation: "The credential report generates on demand but is cached for <strong>4 hours</strong>. Requesting a new report inside that window returns the existing copy.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_getting-report.html"
+  },
+  { id: "iam-16", diagramId: "iam-users-groups", topic: "iam", type: "ms",
+    stem: "Which of the following are actions that ONLY the root user can perform? (select all that apply)",
+    options: [
+      "Close the AWS account",
+      "Change the account's root email address",
+      "Enable S3 MFA Delete on a bucket",
+      "Create IAM users",
+      "Attach a customer-managed policy to an existing role"
+    ],
+    correct: [0,1,2],
+    explanation: "Closing the account, changing the account email / name / billing info, restoring a deleted permissions boundary and enabling S3 <strong>MFA Delete</strong> are examples of root-only operations. Creating users and attaching policies are delegated to any principal with the appropriate <code>iam:*</code> permissions.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html"
+  },
+  { id: "iam-17", diagramId: "iam-roles-services", topic: "iam", type: "mcq",
+    stem: "When granting cross-account access via an IAM role, which parameter is the recommended defence against the \"confused deputy\" problem?",
+    options: [
+      "MFA serial number",
+      "External ID",
+      "Session token",
+      "Principal ARN"
+    ],
+    correct: [1],
+    explanation: "The <strong>External ID</strong> is a secret value required by the role's trust policy. Only a third party that knows the ID can assume the role — preventing a malicious tenant of a SaaS vendor from tricking the vendor's role into operating on another customer's account.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html"
+  },
+  { id: "iam-18", diagramId: "iam-policy-inherit", topic: "iam", type: "ms",
+    stem: "Which policy combinations use INTERSECTION logic (both sides must allow)? (select all that apply)",
+    options: [
+      "Identity-based policy + Permissions Boundary",
+      "Identity-based policy + AWS Organizations SCP",
+      "Identity-based policy + Resource-based policy",
+      "Two identity-based policies attached to the same user"
+    ],
+    correct: [0,1],
+    explanation: "Permissions Boundaries and SCPs are <strong>guardrails</strong> — they intersect with what the identity policy allows. Identity + resource-based policies are a <strong>union</strong> (either can grant), and two identity-based policies on the same user also union together.",
+    docUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+  },
+
+  /* ---------- EC2 Fundamentals ---------- */
+  { id: "ec2-01", diagramId: "ec2-pricing", topic: "ec2", type: "mcq",
+    stem: "When an EC2 instance is in the <code>stopped</code> state, you are billed for:",
+    options: [
+      "Nothing — stopped instances incur no charges",
+      "Only EC2 instance hours",
+      "EBS volume storage (and any associated Elastic IPs)",
+      "Elastic IPs only, never EBS volumes"
+    ],
+    correct: [2],
+    explanation: "Stop halts EC2 <em>compute</em> billing, but you still pay for <strong>EBS volumes</strong> that remain attached and for any allocated <strong>Elastic IPs</strong>. Only termination releases EBS and EIP charges.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html"
+  },
+  { id: "ec2-02", topic: "ec2", type: "tf",
+    stem: "Data on an Instance Store volume survives a stop/start cycle of the EC2 instance.",
+    correct: [1],
+    explanation: "<strong>False.</strong> Stopping an EC2 instance moves it to a different underlying host on start, and Instance Store (ephemeral) data is lost. Instance Store only survives a <em>reboot</em>.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-store.html"
+  },
+  { id: "ec2-03", topic: "ec2", type: "tf",
+    stem: "Data on an Instance Store volume survives a reboot of the EC2 instance.",
+    correct: [0],
+    explanation: "<strong>True.</strong> Reboot keeps the instance on the same host, so Instance Store contents persist. Stop/start/terminate and host failures all wipe Instance Store.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-store.html"
+  },
+  { id: "ec2-04", diagramId: "ec2-instance-naming", topic: "ec2", type: "mcq",
+    stem: "By default, EC2 user data runs:",
+    options: [
+      "On every boot",
+      "Only once, on the first boot",
+      "Only when triggered manually through SSM",
+      "On a fixed cron-like schedule"
+    ],
+    correct: [1],
+    explanation: "User data executes <strong>once on first launch</strong>. You can force it to run on subsequent boots with cloud-init directives (<code>cloud-init-per</code>) or the <code>&lt;persist&gt;true&lt;/persist&gt;</code> tag on Windows.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html"
+  },
+  { id: "ec2-05", diagramId: "ec2-instance-naming", topic: "ec2", type: "mcq",
+    stem: "The maximum size of EC2 user data (before base64 encoding) is:",
+    options: ["4 KB", "16 KB", "64 KB", "256 KB"],
+    correct: [1],
+    explanation: "The hard limit is <strong>16 KB</strong>. If you need more, common workarounds are fetching a larger bootstrap script from S3 or baking it into a custom AMI.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html"
+  },
+  { id: "ec2-06", diagramId: "ec2-instance-naming", topic: "ec2", type: "mcq",
+    stem: "User data scripts run with which privilege on a Linux EC2 instance?",
+    options: ["<code>ec2-user</code>", "<code>admin</code>", "<code>root</code>", "<code>nobody</code>"],
+    correct: [2],
+    explanation: "User data executes as <strong>root</strong> on Linux (and as <code>Administrator</code>/<code>SYSTEM</code> on Windows). You do not need to prefix commands with <code>sudo</code>.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html"
+  },
+  { id: "ec2-07", diagramId: "ec2-sg-diagram", topic: "ec2", type: "tf",
+    stem: "AWS Security Groups support explicit deny rules.",
+    correct: [1],
+    explanation: "<strong>False.</strong> Security Groups are <strong>allow-only</strong>. To block specific traffic use Network ACLs (subnet-level, stateless, support explicit deny) — not Security Groups.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-security-groups.html"
+  },
+  { id: "ec2-08", diagramId: "ec2-sg-diagram", topic: "ec2", type: "tf",
+    stem: "Security Groups are stateful — return traffic for an allowed inbound request is automatically permitted.",
+    correct: [0],
+    explanation: "<strong>True.</strong> Statefulness is one of the key differences between Security Groups and Network ACLs. You don't need a mirror outbound rule for allowed inbound responses.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-security-groups.html"
+  },
+  { id: "ec2-09", diagramId: "ec2-sg-reference", topic: "ec2", type: "ms",
+    stem: "Which of the following are TRUE about Security Groups? (select all that apply)",
+    options: [
+      "They are stateful",
+      "A rule can reference another Security Group (by ID) as source or destination",
+      "They are scoped to a VPC and region",
+      "They support explicit deny rules",
+      "They apply at the subnet level"
+    ],
+    correct: [0,1,2],
+    explanation: "Stateful, SG-to-SG references, and VPC+region scope are all true. Deny rules belong to Network ACLs. Security Groups apply at the <em>ENI</em> level (a property of the instance's network interface), not the subnet.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-security-groups.html"
+  },
+  { id: "ec2-10", topic: "ec2", type: "mcq",
+    stem: "The primary security improvement of IMDSv2 over IMDSv1 is:",
+    options: [
+      "It is fully encrypted with AWS KMS",
+      "It uses a session-oriented, token-based request model that defeats SSRF attacks",
+      "It moved to a new endpoint",
+      "It requires IAM sig-v4 signing for all requests"
+    ],
+    correct: [1],
+    explanation: "IMDSv2 requires the caller to <code>PUT</code> a short-lived token first, then present it on subsequent GETs. An SSRF attacker can usually only trigger a GET, not the initial PUT, which is why IMDSv2 blocks most SSRF-based metadata theft.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html"
+  },
+  { id: "ec2-11", topic: "ec2", type: "mcq",
+    stem: "The IPv4 endpoint for the EC2 Instance Metadata Service is:",
+    options: [
+      "<code>10.0.0.254</code>",
+      "<code>169.254.169.254</code>",
+      "<code>metadata.ec2.amazonaws.com</code>",
+      "<code>127.0.0.1:80/meta</code>"
+    ],
+    correct: [1],
+    explanation: "The link-local address <code>169.254.169.254</code> is reachable only from inside the instance. The IPv6 equivalent is <code>[fd00:ec2::254]</code>.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-metadata.html"
+  },
+  { id: "ec2-12", diagramId: "ec2-pricing", topic: "ec2", type: "mcq",
+    stem: "When AWS reclaims a Spot Instance, how much advance warning does the instance receive?",
+    options: ["30 seconds", "2 minutes", "5 minutes", "No warning"],
+    correct: [1],
+    explanation: "AWS publishes a termination notice to the Instance Metadata Service <strong>2 minutes</strong> before interruption. Workloads should poll <code>/latest/meta-data/spot/instance-action</code> to gracefully drain.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html"
+  },
+  { id: "ec2-13", diagramId: "ec2-pricing", topic: "ec2", type: "mcq",
+    stem: "Which of these is NOT possible for a purchased Standard Reserved Instance?",
+    options: [
+      "Modifying its Availability Zone",
+      "Selling it on the Reserved Instance Marketplace",
+      "Cancelling it for a refund",
+      "Modifying instance size within the same family (Linux, RI-compatible)"
+    ],
+    correct: [2],
+    explanation: "<strong>You cannot cancel an RI.</strong> Once purchased, you pay for the 1- or 3-year term. You <em>can</em> modify AZ/size/scope or list it for sale on the RI Marketplace to recoup cost.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-reserved-instances.html"
+  },
+  { id: "ec2-14", diagramId: "ec2-pricing", topic: "ec2", type: "mcq",
+    stem: "A Convertible Reserved Instance uniquely lets you:",
+    options: [
+      "Cancel the reservation at any time",
+      "Exchange it for a different instance type or family within the same region",
+      "Move it between AWS regions",
+      "Pause billing when the underlying instance is stopped"
+    ],
+    correct: [1],
+    explanation: "Convertible RIs can be <strong>exchanged</strong> for RIs of different instance family, OS, tenancy or payment option (same region) — with the new RI of equal or greater value. Standard RIs can only be modified, not exchanged.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/reserved-instances-types.html"
+  },
+  { id: "ec2-15", diagramId: "ec2-instance-table", topic: "ec2", type: "mcq",
+    stem: "In a Spread placement group, the maximum number of instances per Availability Zone is:",
+    options: ["3", "7", "16", "Unlimited"],
+    correct: [1],
+    explanation: "Spread groups guarantee each instance runs on <strong>distinct underlying hardware</strong>, hard-capped at <strong>7 instances per AZ</strong>. Use them for small numbers of critical, failure-isolated workloads.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
+  },
+  { id: "ec2-16", diagramId: "ec2-instance-table", topic: "ec2", type: "mcq",
+    stem: "In a Partition placement group, the maximum number of partitions per Availability Zone is:",
+    options: ["3", "7", "16", "100"],
+    correct: [1],
+    explanation: "<strong>7 partitions</strong> per AZ. Each partition maps to a distinct set of racks; instances in one partition share no hardware with other partitions. Ideal for Hadoop, Cassandra, Kafka, HDFS-style distributed systems.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-groups.html"
+  },
+  { id: "ec2-17", topic: "ec2", type: "tf",
+    stem: "An Elastic IP is charged whenever it is not attached to a running EC2 instance.",
+    correct: [0],
+    explanation: "<strong>True.</strong> AWS charges for allocated-but-idle EIPs, EIPs attached to stopped instances, and (as of Feb 2024) all public IPv4 addresses regardless of attachment. The intent is to discourage hoarding of scarce IPv4 space.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html"
+  },
+  { id: "ec2-18", topic: "ec2", type: "mcq",
+    stem: "What happens to an EC2 instance's auto-assigned public IPv4 when the instance is stopped and then started again?",
+    options: [
+      "It is retained across stop/start",
+      "It is released; a new public IPv4 is assigned on start",
+      "It is automatically converted to an Elastic IP",
+      "It only changes on terminate"
+    ],
+    correct: [1],
+    explanation: "Auto-assigned public IPs are <strong>released</strong> on stop and the instance gets a fresh one on start. To retain a stable public IP across stop/start cycles, use an Elastic IP.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html"
+  },
+
+  /* ---------- EC2 Instance Storage ---------- */
+  { id: "stg-01", diagramId: "stg-ebs-example", topic: "storage", type: "mcq",
+    stem: "An EBS volume can only be attached to EC2 instances in:",
+    options: [
+      "Any region of the same account",
+      "The same VPC",
+      "The same Availability Zone",
+      "The same subnet"
+    ],
+    correct: [2],
+    explanation: "EBS volumes are <strong>AZ-scoped</strong>. To use data in a different AZ you must create a snapshot (regional resource) and restore a new volume in the target AZ.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html"
+  },
+  { id: "stg-02", diagramId: "stg-ebs-types-summary", topic: "storage", type: "mcq",
+    stem: "The default baseline performance of a gp3 EBS volume (with no extra provisioning) is:",
+    options: [
+      "1,000 IOPS / 125 MiB/s",
+      "3,000 IOPS / 125 MiB/s",
+      "16,000 IOPS / 250 MiB/s",
+      "3,000 IOPS / 250 MiB/s"
+    ],
+    correct: [1],
+    explanation: "gp3 ships with <strong>3,000 IOPS and 125 MiB/s throughput as a baseline</strong>, included at no extra cost. You can provision up to 16,000 IOPS and 1,000 MiB/s independently of size for additional charge.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+  },
+  { id: "stg-03", diagramId: "stg-ebs-types-summary", topic: "storage", type: "mcq",
+    stem: "The maximum IOPS supported by a single <strong>io2 Block Express</strong> volume is:",
+    options: ["16,000", "64,000", "256,000", "1,000,000"],
+    correct: [2],
+    explanation: "<strong>io2 Block Express</strong> tops out at 256,000 IOPS and 4,000 MiB/s with sub-millisecond latency — the highest-performance EBS volume type, aimed at the largest SAP HANA, Oracle and SQL Server workloads.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
+  },
+  { id: "stg-04", diagramId: "stg-ebs-types-summary", topic: "storage", type: "mcq",
+    stem: "The advertised durability of io2 / io2 Block Express volumes is:",
+    options: [
+      "99.8% (three nines)",
+      "99.9% (three nines)",
+      "99.999% (five nines)",
+      "99.999999999% (eleven nines — that's S3)"
+    ],
+    correct: [2],
+    explanation: "io2 / io2 Block Express advertise <strong>99.999% durability</strong> (five nines), a step up from the 99.8–99.9% of gp2/gp3/io1. Eleven nines is the S3 object-storage target.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
+  },
+  { id: "stg-05", diagramId: "stg-ebs-types-summary", topic: "storage", type: "ms",
+    stem: "Which EBS volume types CANNOT be used as a boot volume? (select all that apply)",
+    options: ["gp2", "gp3", "io2", "st1", "sc1"],
+    correct: [3,4],
+    explanation: "<strong>st1</strong> (throughput-optimized HDD) and <strong>sc1</strong> (cold HDD) cannot boot. They are large-streaming-workload volumes (big-data, log processing, cold archives) — not suitable for OS I/O patterns.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+  },
+  { id: "stg-06", diagramId: "stg-ebs-multi-attach", topic: "storage", type: "mcq",
+    stem: "EBS Multi-Attach is supported on which volume types?",
+    options: [
+      "gp2 and gp3",
+      "io1 and io2 only",
+      "Any SSD-backed EBS volume",
+      "st1 and sc1 only"
+    ],
+    correct: [1],
+    explanation: "Multi-Attach is limited to <strong>io1 and io2</strong> (and io2 Block Express). gp2/gp3/st1/sc1 do not support shared attachment.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+  },
+  { id: "stg-07", diagramId: "stg-ebs-multi-attach", topic: "storage", type: "mcq",
+    stem: "A single Multi-Attach EBS volume can be attached to at most how many EC2 instances at the same time?",
+    options: ["2", "8", "16", "64"],
+    correct: [2],
+    explanation: "Up to <strong>16 instances</strong>, all in the <strong>same Availability Zone</strong>. For production use the volume must be mounted through a cluster-aware filesystem (GFS2, OCFS2, Veritas CFS, etc.), not ext4/XFS.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+  },
+  { id: "stg-08", diagramId: "stg-ebs-multi-attach", topic: "storage", type: "tf",
+    stem: "Multi-Attach lets you safely mount the same EBS volume from two instances using a standard XFS or ext4 filesystem.",
+    correct: [1],
+    explanation: "<strong>False.</strong> XFS/ext4 are single-writer filesystems; concurrent writes would corrupt them. Multi-Attach requires a <strong>cluster-aware (shared-disk) filesystem</strong> that coordinates I/O between nodes.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html"
+  },
+  { id: "stg-09", diagramId: "stg-ebs-snapshot", topic: "storage", type: "tf",
+    stem: "Copying an EBS snapshot to a different AWS Region transfers only the changed blocks (incremental).",
+    correct: [1],
+    explanation: "<strong>False.</strong> The first cross-region copy is a <strong>full copy</strong>. Subsequent copies of incremental snapshots <em>between the same source and destination</em> can be incremental, but changing region or KMS key forces a full copy.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-copy-snapshot.html"
+  },
+  { id: "stg-10", diagramId: "stg-ebs-snapshot", topic: "storage", type: "tf",
+    stem: "EBS snapshots are stored in Amazon S3, even though they don't appear in your S3 console.",
+    correct: [0],
+    explanation: "<strong>True.</strong> Snapshots live in AWS-managed S3. You see them through the EBS console/APIs rather than the S3 bucket list — and you're billed at S3 snapshot rates, not user-bucket rates.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSSnapshots.html"
+  },
+  { id: "stg-11", diagramId: "stg-ami", topic: "storage", type: "mcq",
+    stem: "By default, what is the value of <code>DeleteOnTermination</code> for the ROOT EBS volume when an EC2 instance is launched from an EBS-backed AMI?",
+    options: [
+      "<code>true</code>",
+      "<code>false</code>",
+      "<code>null</code> — the user must set it",
+      "Depends on the AMI's virtualization type"
+    ],
+    correct: [0],
+    explanation: "Root EBS volumes default to <code>DeleteOnTermination = true</code> — they're wiped with the instance. You can override this in the block device mapping at launch.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/terminating-instances.html"
+  },
+  { id: "stg-12", diagramId: "stg-ami", topic: "storage", type: "mcq",
+    stem: "By default, what is the value of <code>DeleteOnTermination</code> for NON-root (additional) EBS volumes attached at launch?",
+    options: [
+      "<code>true</code>",
+      "<code>false</code>",
+      "<code>true</code> for io2, <code>false</code> otherwise",
+      "Same value as the root volume"
+    ],
+    correct: [1],
+    explanation: "Non-root volumes default to <code>DeleteOnTermination = false</code> — they persist after termination. The asymmetry is a classic exam gotcha and a real-world source of orphaned volume bills.",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/terminating-instances.html"
+  },
+  { id: "stg-13", diagramId: "stg-ebs-vs-efs", topic: "storage", type: "tf",
+    stem: "You can attach an Instance Store volume to an already-running EC2 instance the same way you attach an EBS volume.",
+    correct: [1],
+    explanation: "<strong>False.</strong> Instance Store volumes can <strong>only be mapped at instance launch</strong> via the block device mapping. They're tied to the host's physical disks, so there's no \"hot-attach\".",
+    docUrl: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/add-instance-store-volumes.html"
+  },
+  { id: "stg-14", diagramId: "stg-efs", topic: "storage", type: "mcq",
+    stem: "Amazon EFS is accessed over which network file system protocol?",
+    options: ["SMB 3.0", "NFSv4", "iSCSI", "FUSE over HTTPS"],
+    correct: [1],
+    explanation: "EFS speaks <strong>NFSv4.1 (and 4.0)</strong>. That's also why it's Linux-only — Windows would need a third-party NFS client and is not natively supported.",
+    docUrl: "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+  },
+  { id: "stg-15", diagramId: "stg-efs", topic: "storage", type: "tf",
+    stem: "Amazon EFS can be natively mounted from Windows EC2 instances.",
+    correct: [1],
+    explanation: "<strong>False.</strong> EFS is <strong>Linux / POSIX only</strong>. For shared Windows file storage, use FSx for Windows File Server (SMB) instead.",
+    docUrl: "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+  },
+  { id: "stg-16", topic: "storage", type: "mcq",
+    stem: "The maximum number of EBS snapshots that can have Fast Snapshot Restore (FSR) enabled per region is:",
+    options: ["1", "5", "10", "50"],
+    correct: [1],
+    explanation: "FSR is capped at <strong>5 snapshots per region</strong> (with each additional AZ counting toward the limit). It's billed per-snapshot-per-AZ per minute, so it's a feature you enable deliberately for specific DR/rapid-boot scenarios.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-fast-snapshot-restore.html"
+  },
+  { id: "stg-17", topic: "storage", type: "tf",
+    stem: "You can change the KMS key used to encrypt an existing encrypted EBS volume.",
+    correct: [1],
+    explanation: "<strong>False.</strong> Encryption (and the key used) is immutable on a given volume or snapshot. To re-key, take a snapshot, copy the snapshot to the new KMS key, and restore a new volume from the copy.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html"
+  },
+  { id: "stg-18", diagramId: "stg-ebs-example", topic: "storage", type: "mcq",
+    stem: "You elastically grow an EBS volume from 500 GiB to 800 GiB. Later you realize you needed only 400 GiB. What happens if you try to shrink it?",
+    options: [
+      "Use <code>modify-volume</code> with a smaller size — it works like a grow",
+      "Shrinking is not supported; you must create a smaller volume and migrate data",
+      "Shrink works only within the same volume type family (gp2→gp3)",
+      "Shrinking is automatic after 30 days of low utilization"
+    ],
+    correct: [1],
+    explanation: "Elastic Volumes can grow, change type or change IOPS in place — but <strong>cannot shrink</strong>. To reduce capacity you provision a smaller volume, rsync/robocopy the data across, and swap.",
+    docUrl: "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html"
+  },
+
+  /* ---------- ELB + ASG ---------- */
+  { id: "elb-01", topic: "elb-asg", type: "mcq",
+    stem: "Your CPU-bound workload has hit the ceiling of the largest available EC2 instance type. Which scalability strategy is the correct next step?",
+    options: [
+      "Vertical scalability — resize to a larger instance type (scale up)",
+      "Horizontal scalability — add more EC2 instances behind a load balancer (scale out)",
+      "High availability — replicate the workload across multiple Availability Zones",
+      "Elasticity — rely on an ELB to absorb the spike without adding capacity"
+    ],
+    correct: [1],
+    explanation: "<strong>Horizontal scalability</strong> (scale out) is the right answer once a single instance's hardware limits are reached — you add more instances and distribute load. <strong>Vertical</strong> scaling is already exhausted. <strong>HA</strong> is about surviving an AZ failure, not raising throughput. An <strong>ELB distributes</strong> traffic but doesn't itself add capacity; you pair it with an ASG.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+  },
+  { id: "elb-02", diagramId: "elb-health-checks", topic: "elb-asg", type: "mcq",
+    stem: "An Application Load Balancer is performing health checks against a target group. Which outcome causes the ALB to mark a target <strong>unhealthy</strong>?",
+    options: [
+      "Target replies with HTTP 200 on the configured path within the timeout",
+      "Target replies with an HTTP 302 redirect on the configured path",
+      "Target replies with HTTP 503 or fails to reply before the timeout",
+      "Target replies faster than a minimum-latency threshold"
+    ],
+    correct: [2],
+    explanation: "Health checks pass only when the target returns the configured success code(s) — <strong>by default HTTP 200</strong> — within the interval and timeout. A 5xx response, a TCP reset, or a timeout flips the target to unhealthy after <code>UnhealthyThresholdCount</code> consecutive failures. Health checks are configured at the <strong>target-group level</strong> (per port and path, e.g. <code>/health</code>).",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html"
+  },
+  { id: "elb-03", diagramId: "elb-security-groups", topic: "elb-asg", type: "mcq",
+    stem: "You host a web app on EC2 behind a public Application Load Balancer. Which Security-Group pattern correctly locks down the application instances so they only accept LB-proxied traffic?",
+    options: [
+      "ALB SG inbound <code>80/443 from 0.0.0.0/0</code>; App SG inbound <code>80 from 0.0.0.0/0</code>",
+      "ALB SG inbound <code>80/443 from 0.0.0.0/0</code>; App SG inbound <code>80 from &lt;ALB security group&gt;</code>",
+      "ALB SG inbound <code>80 from &lt;VPC CIDR&gt;</code>; App SG inbound <code>80 from &lt;VPC CIDR&gt;</code>",
+      "Place the ALB and instances in the same SG with full self-referencing trust"
+    ],
+    correct: [1],
+    explanation: "The canonical pattern is <strong>SG chaining</strong>: the ALB's SG allows public traffic on 80/443 (0.0.0.0/0), and the app instances' SG allows inbound <em>only from the ALB's security group</em>. This keeps the instance ports closed to the internet even if the instance has a public IP — traffic must flow through the ALB. Using the VPC CIDR is too permissive; any VPC resource could reach the app.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-update-security-groups.html"
+  },
+  { id: "elb-04", topic: "elb-asg", type: "mcq",
+    stem: "Which statement correctly matches AWS managed load balancers to their primary OSI layer?",
+    options: [
+      "CLB = Layer 7 only; ALB = Layer 4; NLB = Layer 3; GWLB = Layer 4",
+      "CLB = Layer 4 + Layer 7; ALB = Layer 7; NLB = Layer 4; GWLB = Layer 3",
+      "ALB and NLB are both Layer 7; CLB is Layer 4; GWLB is Layer 4",
+      "All four operate at Layer 7; they differ only in protocol support"
+    ],
+    correct: [1],
+    explanation: "<strong>CLB (v1, legacy)</strong> supports TCP (L4) and HTTP/HTTPS (L7). <strong>ALB (v2)</strong> is Layer 7 (HTTP/HTTPS/WebSocket). <strong>NLB (v2)</strong> is Layer 4 (TCP/UDP/TLS) for ultra-low-latency, millions-rps workloads. <strong>GWLB (2020)</strong> operates at Layer 3 (IP packets via GENEVE) for 3rd-party virtual appliances. AWS recommends the v2 generation for new workloads.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"
+  },
+  { id: "elb-05", diagramId: "elb-alb-routing", topic: "elb-asg", type: "mcq",
+    stem: "Your single ALB must serve <code>/api/users/*</code> from the \"users\" target group and <code>/api/orders/*</code> from the \"orders\" target group. Which feature routes these cleanly on a single listener?",
+    options: [
+      "A separate listener port per service",
+      "Path-based routing via listener rules with path-pattern conditions",
+      "A Network Load Balancer in front of the ALB, routing by source port",
+      "Source-IP routing on the client's CIDR block"
+    ],
+    correct: [1],
+    explanation: "ALB listener rules support routing by <strong>path, host, HTTP header, query string, source IP, and HTTP method</strong> — evaluated in priority order and resolving to one or more target groups. Path-based rules on a single listener split <code>/api/users/*</code> and <code>/api/orders/*</code> across dedicated target groups. Host-based routing is what you'd use for <code>one.example.com</code> vs <code>two.example.com</code>.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-update-rules.html"
+  },
+  { id: "elb-06", topic: "elb-asg", type: "ms",
+    stem: "Which target types can an Application Load Balancer send traffic to? (select all that apply)",
+    options: [
+      "EC2 instances (managed by an ASG or registered directly)",
+      "ECS tasks (managed by the ECS service)",
+      "Lambda functions (the HTTP request is translated into a JSON event)",
+      "Private IP addresses (including on-prem via Direct Connect or VPN)",
+      "S3 buckets (for static-website traffic)"
+    ],
+    correct: [0, 1, 2, 3],
+    explanation: "ALB target groups support <strong>EC2 instances, ECS tasks, Lambda functions, and private IP addresses</strong>. The IP target type is how you front on-prem servers over DX/VPN. <strong>S3 is not a valid ALB target</strong> — use CloudFront + S3 static hosting for that pattern. Health checks are configured per target group.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html"
+  },
+  { id: "elb-07", diagramId: "elb-alb-query-routing", topic: "elb-asg", type: "mcq",
+    stem: "You want requests like <code>app.example.com/?Platform=Mobile</code> to reach your mobile EC2 fleet and <code>?Platform=Desktop</code> to reach an on-prem fleet over Direct Connect. What is the simplest single-ALB solution?",
+    options: [
+      "Two ALBs behind Route 53 weighted routing, one per platform",
+      "One ALB with query-string listener rules and two target groups (instance + ip)",
+      "A Network Load Balancer — NLB supports query-string rules",
+      "Custom SG rules that match the Platform header on the instances"
+    ],
+    correct: [1],
+    explanation: "ALB listener rules match on <strong>query-string key/value pairs</strong> (as well as path, host, header, source IP). Combine with two target groups — one of type <code>instance</code> for the EC2 fleet and one of type <code>ip</code> for on-prem — and the single ALB splits traffic cleanly. Query-string routing is ALB-only; NLB (L4) has no HTTP awareness.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/listener-update-rules.html"
+  },
+  { id: "elb-08", diagramId: "elb-x-forwarded-for", topic: "elb-asg", type: "tf",
+    stem: "When a client at <code>12.34.56.78</code> reaches your EC2 app through an Application Load Balancer, the EC2 instance sees the client's IP directly in its socket-level remote address.",
+    correct: [1],
+    explanation: "<strong>False.</strong> The ALB is a connection-terminating proxy — the app sees the ALB's <em>private</em> IP as the remote address. The real client IP is preserved in the <code>X-Forwarded-For</code> HTTP header; original port lives in <code>X-Forwarded-Port</code> and scheme in <code>X-Forwarded-Proto</code>. NLB (L4) preserves the client IP at socket level for instance targets, but for ALB and CLB you must read the header.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html"
+  },
+  { id: "elb-09", topic: "elb-asg", type: "mcq",
+    stem: "A trading firm needs a load balancer for a UDP-based market-data feed: millions of packets per second, single-digit-millisecond latency, and a static IP to whitelist in a firewall. Which fits best?",
+    options: [
+      "Application Load Balancer with WebSocket support",
+      "Classic Load Balancer in TCP mode",
+      "Network Load Balancer with one Elastic IP per Availability Zone",
+      "Gateway Load Balancer tunnelling via GENEVE"
+    ],
+    correct: [2],
+    explanation: "<strong>NLB</strong> operates at Layer 4 (TCP/UDP/TLS), handles <strong>millions of requests per second</strong> at ultra-low latency, assigns <strong>one static IP per AZ</strong>, and supports attaching <strong>Elastic IPs</strong> — ideal for whitelisting. ALB doesn't support UDP; CLB is legacy and slower; GWLB is for routing to 3rd-party inspection appliances, not direct application traffic.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html"
+  },
+  { id: "elb-10", diagramId: "elb-nlb-targets", topic: "elb-asg", type: "ms",
+    stem: "Which target types can a Network Load Balancer register in a target group? (select all that apply)",
+    options: [
+      "EC2 instances (by instance ID)",
+      "IP addresses (must be <em>private</em> IPs — in-VPC, peered VPC, or on-prem via DX/VPN)",
+      "Application Load Balancer (NLB-in-front-of-ALB pattern)",
+      "Lambda functions",
+      "S3 buckets"
+    ],
+    correct: [0, 1, 2],
+    explanation: "NLB target groups support <strong>EC2 instances, private IP addresses, and Application Load Balancers</strong>. The ALB-as-target pattern gives you NLB's static/Elastic IPs in front of ALB's L7 features (path routing, host routing, Lambda). <strong>Lambda is ALB-only</strong> as a target. S3 is never a valid target type.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-target-groups.html"
+  },
+  { id: "elb-11", diagramId: "elb-gwlb", topic: "elb-asg", type: "mcq",
+    stem: "Your security team wants to route VPC egress through a fleet of 3rd-party firewall appliances for deep packet inspection. Which load balancer is purpose-built for this, and on what protocol/port?",
+    options: [
+      "ALB with a custom listener on port 443",
+      "NLB forwarding TCP to the appliance fleet",
+      "Gateway Load Balancer using GENEVE on port 6081",
+      "Classic Load Balancer with GENEVE pass-through"
+    ],
+    correct: [2],
+    explanation: "<strong>GWLB</strong> is built to deploy, scale, and manage fleets of 3rd-party virtual appliances (firewalls, IDS/IPS, DPI). It operates at <strong>Layer 3 (IP packets)</strong> and tunnels traffic via the <strong>GENEVE protocol on port 6081</strong>. It combines a <em>transparent network gateway</em> (single entry/exit point) with a load balancer that fan-outs flows across the appliance fleet.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/gateway/introduction.html"
+  },
+  { id: "elb-12", topic: "elb-asg", type: "mcq",
+    stem: "For ALB application-based stickiness using a cookie generated by your <em>target</em> (not the ALB), which cookie names are you NOT allowed to pick?",
+    options: [
+      "Any name — the target picks its cookie name freely",
+      "Only <code>AWSALB</code> is reserved; everything else is fair game",
+      "<code>AWSALB</code>, <code>AWSALBAPP</code>, and <code>AWSALBTG</code> are all reserved by the ELB",
+      "Any name beginning with <code>AWS</code> — but not other prefixes"
+    ],
+    correct: [2],
+    explanation: "For <strong>custom (target-generated) application cookies</strong>, the target picks the cookie name — <strong>but must not use <code>AWSALB</code>, <code>AWSALBAPP</code>, or <code>AWSALBTG</code></strong>, which are reserved by the ELB. <strong>Application cookies</strong> generated by the load balancer use <code>AWSALBAPP</code>; <strong>duration-based</strong> (older) stickiness uses <code>AWSALB</code> on ALB and <code>AWSELB</code> on CLB.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html"
+  },
+  { id: "elb-13", diagramId: "elb-connection-drain", topic: "elb-asg", type: "mcq",
+    stem: "You enable <em>deregistration delay</em> on an ALB target group at its default value. What does it do and what is the default?",
+    options: [
+      "Waits up to 60 seconds for a new target's health checks to pass before sending traffic",
+      "Waits up to 300 seconds for in-flight requests to a deregistering or unhealthy target to finish before the ALB stops sending new traffic",
+      "Delays the ALB's initial provisioning by 300 seconds to propagate configuration",
+      "Throttles requests to a newly-registered target for 300 seconds to warm its caches"
+    ],
+    correct: [1],
+    explanation: "<strong>Deregistration Delay</strong> (called <strong>Connection Draining</strong> on CLB) gives in-flight requests time to finish before a deregistering or unhealthy target is fully cut off. Default is <strong>300 seconds</strong>, configurable between 0 and 3600. Set to 0 to disable. Use a low value for short requests, higher for long-lived connections.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html"
+  },
+  { id: "elb-14", diagramId: "elb-cross-zone", topic: "elb-asg", type: "mcq",
+    stem: "You deploy instances unevenly across AZs (2 in AZ-a, 8 in AZ-b) behind an Application Load Balancer. By default, how is traffic distributed, and is there an inter-AZ data charge?",
+    options: [
+      "Evenly across all 10 instances; you pay inter-AZ data charges",
+      "Evenly across all 10 instances; no inter-AZ data charges (ALB absorbs them)",
+      "50/50 per AZ (so each AZ-b instance gets 1/8 of 50%); no extra charges",
+      "50/50 per AZ; you pay inter-AZ data charges on every crossing"
+    ],
+    correct: [1],
+    explanation: "<strong>ALB has cross-zone load balancing ON by default</strong>, and AWS <em>does not charge</em> for the inter-AZ data the ALB shuffles. For <strong>NLB and GWLB</strong> cross-zone is <em>off</em> by default and enabling it does incur inter-AZ data charges. <strong>CLB</strong> is also off by default but doesn't incur charges if enabled. Memorise this matrix — it's a classic exam trap.",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html"
+  },
+  { id: "elb-15", diagramId: "elb-sni", topic: "elb-asg", type: "mcq",
+    stem: "You must host three HTTPS sites — <code>a.example.com</code>, <code>b.example.com</code>, <code>c.example.com</code> — each with its own TLS certificate, all behind a single load balancer. Which option works?",
+    options: [
+      "A single Classic Load Balancer with three certificates attached",
+      "A single Application Load Balancer using Server Name Indication (SNI) to select the right cert per hostname",
+      "Three separate NLBs (one per cert) chained behind a single ALB",
+      "One NLB — NLB does not support SSL termination"
+    ],
+    correct: [1],
+    explanation: "<strong>SNI</strong> lets the client signal the target hostname in the TLS handshake, so the LB returns the matching cert. SNI is supported on <strong>ALB, NLB, and CloudFront</strong> — but <strong>not on CLB (v1)</strong>. CLB can attach exactly one certificate; multi-host HTTPS on CLB requires one CLB per hostname. NLB <em>does</em> support TLS termination (with or without SNI).",
+    docUrl: "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html"
+  },
+  { id: "asg-01", topic: "elb-asg", type: "ms",
+    stem: "Which of the following are core responsibilities of an Auto Scaling Group? (select all that apply)",
+    options: [
+      "Scale out (add instances) when load rises and scale in when it drops",
+      "Enforce minimum, desired, and maximum instance counts",
+      "Replace instances that fail health checks (EC2 status or ELB health)",
+      "Automatically register new instances with an attached load balancer target group",
+      "Patch the operating system on running instances automatically"
+    ],
+    correct: [0, 1, 2, 3],
+    explanation: "An ASG scales horizontally, enforces the <code>min</code>/<code>desired</code>/<code>max</code> bounds, <strong>auto-replaces unhealthy instances</strong>, and <strong>auto-registers new instances</strong> with attached LB target groups. OS patching is <em>not</em> an ASG concern — use <strong>SSM Patch Manager</strong>, bake patches into the AMI, or trigger an <strong>Instance Refresh</strong> on a new launch-template version.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+  },
+  { id: "asg-02", diagramId: "asg-capacity", topic: "elb-asg", type: "mcq",
+    stem: "An ASG is configured <code>min=2, desired=4, max=10</code>. Which statement is true?",
+    options: [
+      "Scaling policies may adjust desired within [min, max], but never below 2 or above 10",
+      "Min and max are recommendations — scaling policies can override them",
+      "Desired cannot exceed max, but can temporarily dip below min during drains",
+      "The ASG will always run exactly 4 instances regardless of scaling policies"
+    ],
+    correct: [0],
+    explanation: "<strong>Min</strong> is a hard floor; <strong>max</strong> is a hard ceiling. Scaling policies adjust <code>desired</code>, always clamped into <code>[min, max]</code>. <strong>Desired</strong> is what the ASG continuously converges to — it launches when current &lt; desired, terminates when current &gt; desired. To change min or max you update the ASG configuration, not run a policy.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+  },
+  { id: "asg-03", diagramId: "asg-launch-template", topic: "elb-asg", type: "mcq",
+    stem: "You're creating a new Auto Scaling Group and must define instance configuration. AWS's current recommendation is:",
+    options: [
+      "Launch Configurations — the original, stable, recommended option",
+      "Launch Templates — Launch Configurations are deprecated for new ASGs",
+      "Raw EC2 RunInstances JSON stored in an S3 bucket",
+      "CloudFormation-only definitions (Launch Templates are a CLI-only feature)"
+    ],
+    correct: [1],
+    explanation: "<strong>Launch Configurations are deprecated</strong>; new ASGs should use <strong>Launch Templates</strong>. A launch template bundles: AMI + instance type, user data, EBS volumes, security groups, SSH key pair, IAM instance profile, network/subnet info, and optional load-balancer info. Templates support versioning and are used by EC2 broadly, not just by ASGs.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/launch-templates.html"
+  },
+  { id: "asg-04", topic: "elb-asg", type: "mcq",
+    stem: "An ASG is attached to an Application Load Balancer. To let the ALB's application-level health checks (e.g., HTTP <code>/health</code>) drive instance replacement, you configure the ASG how?",
+    options: [
+      "Keep the default health-check type <code>EC2</code> — the ASG inherits LB health automatically",
+      "Set the ASG health-check type to <code>ELB</code>, so the ASG honours target-group health when deciding to replace instances",
+      "Disable ASG health checks; the ALB will terminate failing instances itself",
+      "Build an SNS + Lambda bridge that calls <code>TerminateInstanceInAutoScalingGroup</code> on unhealthy targets"
+    ],
+    correct: [1],
+    explanation: "By default an ASG uses <strong>EC2 health checks only</strong> — which catch hypervisor-level failures but not a hung web server. Switching health-check type to <strong>ELB</strong> makes the ASG consider <em>target-group</em> health (where your <code>/health</code> endpoint runs). Unhealthy beyond the grace period → ASG terminates and replaces. The ALB itself never terminates instances; it only stops routing to them.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/healthcheck.html"
+  },
+  { id: "asg-05", topic: "elb-asg", type: "mcq",
+    stem: "You want an ASG to keep average CPU utilization around 50%, scaling out when it rises and in when it falls, without defining multiple alarm thresholds yourself. Which scaling policy fits best?",
+    options: [
+      "Simple scaling — one threshold, one action",
+      "Step scaling — multiple thresholds mapped to discrete actions",
+      "Target tracking — set a single target metric value; AWS manages the alarms",
+      "Scheduled scaling — define capacity per hour"
+    ],
+    correct: [2],
+    explanation: "<strong>Target tracking</strong> is the simplest dynamic policy: pick a metric (e.g., <code>ASGAverageCPUUtilization</code>) and a target (e.g., 50%), and EC2 Auto Scaling creates/manages the CloudWatch alarms and adjusts capacity to hold the metric near the target. <strong>Simple / step</strong> give you fine-grained threshold-to-action mapping at the cost of manual setup. <strong>Scheduled</strong> is time-based (e.g., scale up Fridays 17:00).",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html"
+  },
+  { id: "asg-06", topic: "elb-asg", type: "mcq",
+    stem: "Your traffic has a clear daily pattern — predictable surge Monday–Friday 08:00, cooling off by 22:00. You want the ASG to pre-warm <em>before</em> the surge rather than chasing it reactively. Which fits best?",
+    options: [
+      "Target tracking against <code>ALBRequestCountPerTarget</code>",
+      "Scheduled scaling (manual recurring actions) — or Predictive scaling (AWS forecasts from history)",
+      "Simple scaling with a 5-minute cooldown",
+      "Instance Refresh to rotate in pre-warmed instances daily at 07:55"
+    ],
+    correct: [1],
+    explanation: "Two policies are predictive by nature. <strong>Scheduled scaling</strong> lets you set a fixed capacity change at known times (e.g., <code>min=10 at 07:45 Mon–Fri</code>). <strong>Predictive scaling</strong> analyses historical load, forecasts demand, and schedules capacity adjustments automatically — no manual cron. Target tracking is reactive; Instance Refresh is about rolling new launch templates, not capacity planning.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html"
+  },
+  { id: "asg-07", topic: "elb-asg", type: "ms",
+    stem: "Which of the following are commonly recommended CloudWatch metrics for driving ASG scaling policies? (select all that apply)",
+    options: [
+      "<code>ASGAverageCPUUtilization</code>",
+      "<code>ALBRequestCountPerTarget</code> (requests per instance behind an ALB)",
+      "<code>NetworkIn</code> / <code>NetworkOut</code> (for network-bound apps)",
+      "Any custom metric you publish to CloudWatch",
+      "<code>MemoryUtilization</code> from the default EC2 metric set"
+    ],
+    correct: [0, 1, 2, 3],
+    explanation: "<strong>CPUUtilization</strong>, <strong>RequestCountPerTarget</strong>, <strong>NetworkIn/Out</strong>, and <strong>any custom metric</strong> you publish are valid scaling signals. <strong>Memory and disk are NOT in the default EC2 metric set</strong> — they require the CloudWatch Agent (guest-OS metrics, not hypervisor-visible). Memory can be useful, but you have to publish it first as a custom metric.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-instance-monitoring.html"
+  },
+  { id: "asg-08", topic: "elb-asg", type: "mcq",
+    stem: "After an ASG scaling action completes, the group enters a cooldown during which further launch/terminate actions are suppressed. What's the default duration, and what problem does it solve?",
+    options: [
+      "60 seconds — minimises EC2 launch overhead",
+      "300 seconds — lets metrics stabilise before another scaling action, preventing thrashing",
+      "900 seconds — aligns with the default CloudWatch detailed-monitoring interval",
+      "There is no default cooldown; it must be set explicitly or scaling happens every minute"
+    ],
+    correct: [1],
+    explanation: "Default cooldown is <strong>300 seconds</strong> (5 minutes). During cooldown the ASG ignores scaling actions so new instances have time to come online and contribute to the metric — otherwise a single CPU spike could trigger repeated scale-outs (thrashing). Tip: use a pre-baked AMI to cut warm-up time, which lets you shorten cooldown safely.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/Cooldown.html"
+  },
+  { id: "asg-09", diagramId: "asg-instance-refresh", topic: "elb-asg", type: "mcq",
+    stem: "You've just baked a new AMI with a security patch into a new launch-template version. You want the ASG to replace all running instances gradually while keeping at least 90% healthy capacity. Which feature supports this natively?",
+    options: [
+      "Terminate instances manually one-by-one; the ASG will replace them",
+      "Use CodeDeploy blue/green deployment on the ASG",
+      "Instance Refresh — specify the new launch template version, a minimum healthy percentage, and a warm-up time",
+      "Recreate the ASG from scratch with the new launch template"
+    ],
+    correct: [2],
+    explanation: "<strong>Instance Refresh</strong> is the native ASG feature for rolling replacements. You supply: the new launch template / version, a <strong>minimum healthy percentage</strong> (e.g., 90%), and a <strong>warm-up</strong> (time before a fresh instance counts as healthy). The ASG replaces old instances in batches while respecting the healthy floor — no blue/green deploy plumbing required for the common OS-patch case.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/asg-instance-refresh.html"
+  },
+  { id: "asg-10", topic: "elb-asg", type: "tf",
+    stem: "An Auto Scaling Group itself incurs a charge above and beyond the EC2 instances it manages.",
+    correct: [1],
+    explanation: "<strong>False.</strong> ASG itself is <strong>free</strong> — you pay only for the underlying EC2 instances (and attached EBS volumes, data transfer, CloudWatch, etc.). That's also why leaning on an ASG for HA and capacity management is almost always cheaper than hand-managing a static fleet at peak capacity.",
+    docUrl: "https://docs.aws.amazon.com/autoscaling/ec2/userguide/auto-scaling-benefits.html"
+  }
+];
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const TOPICS = {
+  iam:       { key: "iam",       mono: "IAM", label: "IAM",                    tagline: "Users, groups, roles, policies, STS." },
+  ec2:       { key: "ec2",       mono: "EC2", label: "EC2 Fundamentals",       tagline: "Instances, SGs, IMDSv2, pricing, placement." },
+  storage:   { key: "storage",   mono: "STG", label: "EC2 Instance Storage",   tagline: "EBS, Instance Store, EFS, snapshots." },
+  "elb-asg": { key: "elb-asg",   mono: "ELB", label: "ELB + ASG",              tagline: "Load balancers, target groups, health checks, ASG scaling." }
+};
+
+/* Topic-linked diagrams sourced from "AWS Certified Developer Slides v43.pdf"
+   (Stephane Maarek). Each entry references a single slide page; multiple
+   questions on the same sub-topic share one diagram. */
+const DIAGRAMS = {
+  // IAM
+  "iam-users-groups":      { src: "images/_full/iam-users-groups.png",      page: 22, title: "IAM users & groups" },
+  "iam-permissions-json":  { src: "images/_full/iam-permissions-json.png",  page: 23, title: "IAM policy (JSON)" },
+  "iam-policy-inherit":    { src: "images/_full/iam-policy-inherit.png",    page: 24, title: "IAM policy inheritance" },
+  "iam-policy-structure":  { src: "images/_full/iam-policy-structure.png",  page: 25, title: "IAM policy structure" },
+  "iam-mfa":               { src: "images/_full/iam-mfa.png",               page: 27, title: "Multi-Factor Authentication" },
+  "iam-roles-services":    { src: "images/_full/iam-roles-services.png",    page: 34, title: "IAM roles for services" },
+  // EC2
+  "ec2-instance-naming":   { src: "images/_full/ec2-instance-naming.png",   page: 44, title: "EC2 instance type naming" },
+  "ec2-instance-table":    { src: "images/_full/ec2-instance-table.png",    page: 49, title: "EC2 instance types example" },
+  "ec2-sg-diagram":        { src: "images/_full/ec2-sg-diagram.png",        page: 52, title: "Security groups inbound/outbound" },
+  "ec2-sg-reference":      { src: "images/_full/ec2-sg-reference.png",      page: 54, title: "Security group → security group" },
+  "ec2-dedicated-compare": { src: "images/_full/ec2-dedicated-compare.png", page: 68, title: "Dedicated hosts vs dedicated instances" },
+  "ec2-pricing":           { src: "images/_full/ec2-pricing.png",           page: 71, title: "EC2 price comparison" },
+  // Storage
+  "stg-ebs-example":       { src: "images/_full/stg-ebs-example.png",       page: 75, title: "EBS volumes per AZ" },
+  "stg-ebs-snapshot":      { src: "images/_full/stg-ebs-snapshot.png",      page: 77, title: "EBS snapshot / restore across AZ" },
+  "stg-ami":               { src: "images/_full/stg-ami.png",               page: 80, title: "AMI process across regions" },
+  "stg-ebs-types-summary": { src: "images/_full/stg-ebs-types-summary.png", page: 87, title: "EBS volume types summary" },
+  "stg-ebs-multi-attach":  { src: "images/_full/stg-ebs-multi-attach.png",  page: 88, title: "EBS Multi-Attach (io1/io2)" },
+  "stg-efs":               { src: "images/_full/stg-efs.png",               page: 89, title: "Amazon EFS multi-AZ" },
+  "stg-ebs-vs-efs":        { src: "images/_full/stg-ebs-vs-efs.png",        page: 94, title: "EBS vs EFS" },
+  // ELB
+  "elb-health-checks":     { src: "images/_full/elb-health-checks.png",     page: 104, title: "ELB health checks" },
+  "elb-security-groups":   { src: "images/_full/elb-security-groups.png",   page: 106, title: "Load balancer security groups" },
+  "elb-alb-routing":       { src: "images/_full/elb-alb-routing.png",       page: 111, title: "ALB HTTP path routing" },
+  "elb-alb-query-routing": { src: "images/_full/elb-alb-query-routing.png", page: 113, title: "ALB query-string routing" },
+  "elb-x-forwarded-for":   { src: "images/_full/elb-x-forwarded-for.png",   page: 114, title: "ALB X-Forwarded-For" },
+  "elb-nlb-targets":       { src: "images/_full/elb-nlb-targets.png",       page: 117, title: "NLB target group types" },
+  "elb-gwlb":              { src: "images/_full/elb-gwlb.png",              page: 118, title: "Gateway Load Balancer" },
+  "elb-cross-zone":        { src: "images/_full/elb-cross-zone.png",        page: 122, title: "Cross-zone load balancing" },
+  "elb-sni":               { src: "images/_full/elb-sni.png",               page: 126, title: "SSL SNI (multi-cert)" },
+  "elb-connection-drain":  { src: "images/_full/elb-connection-drain.png",  page: 128, title: "Connection draining / deregistration delay" },
+  // ASG
+  "asg-capacity":          { src: "images/_full/asg-capacity.png",          page: 130, title: "ASG min / desired / max capacity" },
+  "asg-launch-template":   { src: "images/_full/asg-launch-template.png",   page: 132, title: "ASG launch template attributes" },
+  "asg-instance-refresh":  { src: "images/_full/asg-instance-refresh.png",  page: 137, title: "ASG instance refresh" },
+};
+
+const LS_KEY = "aws-kc-v1";
+const state = {
+  screen: "start",            // start | quiz | end
+  selectedTopics: new Set(["iam","ec2","storage","elb-asg"]),
+  order: "random",            // random | topic
+  skipMastered: false,
+  deck: [],                   // current queue of question objects
+  idx: 0,
+  answers: {},                // id -> { selected:[], correct:bool, submitted:bool }
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch { return null; }
+}
+function save(data) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch {}
+}
+function mergeHistory(newAnswers) {
+  const prior = load() || { mastered: [], lastScore: null, history: [] };
+  const mastered = new Set(prior.mastered || []);
+  Object.entries(newAnswers).forEach(([id, a]) => {
+    if (a.correct) mastered.add(id); // correct-on-first-submit counts
+  });
+  const score = Object.values(newAnswers).filter(a => a.correct).length;
+  const total = Object.keys(newAnswers).length;
+  const entry = { score, total, pct: total ? Math.round(100*score/total) : 0, ts: Date.now() };
+  const history = (prior.history || []).concat([entry]).slice(-20);
+  save({ mastered: [...mastered], lastScore: entry, history });
+  return entry;
+}
+
+/* =====================================================================
+   Utilities
+   ===================================================================== */
+const $ = (sel, root=document) => root.querySelector(sel);
+function renderDiagram(diagramId) {
+  const d = diagramId && DIAGRAMS[diagramId];
+  if (!d) return null;
+  const img = el("img", { src: d.src, alt: d.title, loading: "lazy",
+                          onclick: () => openDiagramLightbox(d) });
+  return el("figure", { class: "q-diagram" },
+    img,
+    el("figcaption", {}, `${d.title} · slide p. ${d.page}`)
+  );
+}
+
+function openDiagramLightbox(d) {
+  let dlg = document.getElementById("q-diagram-modal");
+  if (!dlg) {
+    dlg = document.createElement("dialog");
+    dlg.id = "q-diagram-modal";
+    dlg.className = "q-diagram-modal";
+    dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+    document.body.appendChild(dlg);
+  }
+  dlg.replaceChildren(
+    el("img", { src: d.src, alt: d.title }),
+    el("div", { class: "modal-cap" }, `${d.title} · slide p. ${d.page} · click outside or press Esc to close`)
+  );
+  dlg.showModal();
+}
+
+const el = (tag, attrs={}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "html") n.innerHTML = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v === false || v == null) continue;
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids) {
+    if (k == null || k === false) continue;
+    n.append(k.nodeType ? k : document.createTextNode(k));
+  }
+  return n;
+};
+const shuffle = arr => { const a = arr.slice(); for (let i=a.length-1;i>0;i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const shuffleOptions = q => {
+  if (q.type === "tf" || !Array.isArray(q.options) || q.options.length < 2) return q;
+  const perm = shuffle(q.options.map((_, i) => i));
+  const options = perm.map(i => q.options[i]);
+  const correct = q.correct.map(i => perm.indexOf(i)).sort((a,b) => a-b);
+  return { ...q, options, correct };
+};
+const letters = ["A","B","C","D","E"];
+
+function topicPillClass(t) { return "topic-"+t; }
+
+function arrEq(a, b) {
+  if (a.length !== b.length) return false;
+  const sa = [...a].sort(), sb = [...b].sort();
+  return sa.every((v,i) => v === sb[i]);
+}
+
+/* =====================================================================
+   Render — start screen
+   ===================================================================== */
+function renderStart() {
+  state.screen = "start";
+  $("#crumb").textContent = "Knowledge Check";
+  const shell = $("#shell");
+  shell.innerHTML = "";
+
+  const prior = load();
+
+  const hero = el("section", { class: "hero" });
+  const heroLeft = el("div", {},
+    el("div", { class: "eyebrow" }, "DVA-C02 · active recall drill"),
+    el("h1", {}, "Consolidate what you've learned so far."),
+    el("p", { class: "lede" },
+      "A focused knowledge check across IAM, EC2 fundamentals, EC2 instance storage, and ELB + ASG. Every answer is backed by a link to the official AWS documentation — so you're drilling facts, not folklore."
+    ),
+    el("div", { style: "display:flex; gap:10px; flex-wrap:wrap;" },
+      el("button", { class: "btn primary", onclick: onBegin }, "Begin drill ", el("span", { class: "kbd", style: "margin-left:6px;" }, "Enter")),
+      prior ? el("button", { class: "btn ghost", onclick: onResetProgress }, "Reset progress") : null
+    )
+  );
+
+  const sn = el("div", { class: "stats-snapshot" },
+    el("div", { class: "stat-row" },
+      el("span", { class: "k" }, "Last score"),
+      el("span", { class: "v big" }, prior?.lastScore ? `${prior.lastScore.pct}%` : "—")
+    ),
+    el("div", { class: "stat-row" },
+      el("span", { class: "k" }, "questions"),
+      el("span", { class: "v" }, prior?.lastScore ? `${prior.lastScore.score} / ${prior.lastScore.total}` : "—")
+    ),
+    el("div", { class: "stat-row" },
+      el("span", { class: "k" }, "mastered"),
+      el("span", { class: "v" }, `${(prior?.mastered || []).length} / ${QUESTIONS.length}`)
+    ),
+    el("div", { class: "stat-row" },
+      el("span", { class: "k" }, "sessions"),
+      el("span", { class: "v" }, `${(prior?.history || []).length}`)
+    ),
+  );
+  hero.append(heroLeft, sn);
+  shell.append(hero);
+
+  // Topic picker
+  const picker = el("section", { class: "topic-picker" });
+  Object.values(TOPICS).forEach(t => {
+    const count = QUESTIONS.filter(q => q.topic === t.key).length;
+    const tile = el("div", {
+      class: "topic-tile" + (state.selectedTopics.has(t.key) ? " active" : ""),
+      "data-topic": t.key,
+      onclick: () => { toggleTopic(t.key); renderStart(); }
+    },
+      el("div", { style: "display:flex;justify-content:space-between;align-items:flex-start;" },
+        el("span", { class: "badge" }, t.mono),
+        el("span", { class: "count" }, `${count} Q`)
+      ),
+      el("h3", {}, t.label),
+      el("p", {}, t.tagline)
+    );
+    picker.append(tile);
+  });
+  shell.append(picker);
+
+  // Controls
+  const TIPS = {
+    orderRandom:   "All selected questions shuffled together. Forces context-switching between IAM, EC2, Storage, and ELB/ASG — closer to the real DVA-C02 exam's feel.",
+    orderTopic:    "Grouped IAM → EC2 → Storage → ELB/ASG. Better when you've just finished studying one area and want to drill it in isolation.",
+    masteredInclude: "Every question is fair game, even ones you got right on previous runs.",
+    masteredSkip:    "Questions you answered correctly on the FIRST try in any past session are filtered out. Shrinks the deck to your weak spots over time. Stored locally in your browser."
+  };
+  const ctrls = el("section", { class: "controls" },
+    el("span", { class: "control-label" }, "Order"),
+    el("label", { class: "grp" },
+      el("span", { class: state.order === "random" ? "sel" : "", "data-tip": TIPS.orderRandom, onclick: () => { state.order = "random"; renderStart(); } }, "Random"),
+      el("span", { class: state.order === "topic" ? "sel" : "", "data-tip": TIPS.orderTopic, onclick: () => { state.order = "topic"; renderStart(); } }, "By topic"),
+    ),
+    el("span", { class: "control-label", style: "margin-left:12px;" }, "Mastered"),
+    el("label", { class: "grp" },
+      el("span", { class: !state.skipMastered ? "sel" : "", "data-tip": TIPS.masteredInclude, onclick: () => { state.skipMastered = false; renderStart(); } }, "Include"),
+      el("span", { class: state.skipMastered ? "sel" : "", "data-tip": TIPS.masteredSkip, onclick: () => { state.skipMastered = true; renderStart(); } }, "Skip"),
+    ),
+    el("div", { style: "margin-left:auto; font-size: 11.5px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;" },
+      `${QUESTIONS.length} questions · sources: docs.aws.amazon.com`
+    )
+  );
+  shell.append(ctrls);
+}
+
+function toggleTopic(t) {
+  if (state.selectedTopics.has(t)) {
+    if (state.selectedTopics.size > 1) state.selectedTopics.delete(t);
+  } else {
+    state.selectedTopics.add(t);
+  }
+}
+function onResetProgress() {
+  if (!confirm("Clear all saved progress (last score, mastered set, history)?")) return;
+  localStorage.removeItem(LS_KEY);
+  renderStart();
+}
+
+/* =====================================================================
+   Begin + deck build
+   ===================================================================== */
+function onBegin() {
+  const prior = load();
+  const mastered = new Set((prior?.mastered) || []);
+  let pool = QUESTIONS.filter(q => state.selectedTopics.has(q.topic));
+  if (state.skipMastered) pool = pool.filter(q => !mastered.has(q.id));
+  if (pool.length === 0) {
+    alert("No questions match your filters. Pick at least one topic, or turn off 'skip mastered'.");
+    return;
+  }
+  if (state.order === "random") pool = shuffle(pool);
+  else {
+    const order = ["iam","ec2","storage"];
+    pool.sort((a,b) => order.indexOf(a.topic) - order.indexOf(b.topic));
+  }
+  state.deck = pool.map(shuffleOptions);
+  state.idx = 0;
+  state.answers = {};
+  renderQuiz();
+  runBoot();
+}
+
+function runBoot() {
+  const bar = $("#bootBar");
+  bar.style.width = "0";
+  requestAnimationFrame(() => { bar.style.width = "100%"; });
+  setTimeout(() => { bar.style.width = "0"; }, 700);
+}
+
+/* =====================================================================
+   Render — quiz screen
+   ===================================================================== */
+function renderQuiz() {
+  state.screen = "quiz";
+  $("#crumb").textContent = `Drill — question ${state.idx+1} of ${state.deck.length}`;
+  const shell = $("#shell");
+  shell.innerHTML = "";
+
+  const q = state.deck[state.idx];
+  const ans = state.answers[q.id];
+
+  /* ---------- Left rail ---------- */
+  const doneCount = Object.keys(state.answers).length;
+  const correctCount = Object.values(state.answers).filter(a => a.correct).length;
+  const pct = Math.round(100 * (state.idx) / state.deck.length);
+
+  // Score grid cells
+  const cellCount = state.deck.length;
+  const grid = el("div", { class: "score-grid" });
+  for (let i=0; i<cellCount; i++) {
+    const qi = state.deck[i];
+    const a = state.answers[qi.id];
+    const cls = ["score-cell"];
+    if (a?.correct) cls.push("correct");
+    else if (a && !a.correct) cls.push("wrong");
+    if (i === state.idx) cls.push("current");
+    grid.append(el("div", { class: cls.join(" ") }));
+  }
+
+  // Topic meter rows
+  const topicMeter = el("div", { class: "topic-meter" });
+  Object.values(TOPICS).forEach(t => {
+    const inDeck = state.deck.filter(q => q.topic === t.key).length;
+    const correct = Object.entries(state.answers).filter(([id,a]) => a.correct && QUESTIONS.find(q=>q.id===id)?.topic === t.key).length;
+    topicMeter.append(el("div", { class: "topic-meter-row", "data-topic": t.key },
+      el("span", { class: "badge" }, t.mono),
+      el("span", {}, t.label),
+      el("span", { class: "frac" }, `${correct}/${inDeck}`)
+    ));
+  });
+
+  const rail = el("aside", { class: "rail" },
+    el("div", {},
+      el("h4", {}, "Progress"),
+      el("div", { class: "progress-bar" }, el("span", { style: `width:${pct}%` })),
+      el("div", { style: "display:flex;justify-content:space-between;margin-top:8px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-muted)" },
+        el("span", {}, `${state.idx+1} / ${state.deck.length}`),
+        el("span", {}, `${correctCount}✓ · ${doneCount - correctCount}✗`)
+      )
+    ),
+    el("div", {},
+      el("h4", {}, "Answers"),
+      grid
+    ),
+    el("div", {},
+      el("h4", {}, "By topic"),
+      topicMeter
+    ),
+    el("div", {},
+      el("h4", {}, "Session"),
+      el("div", { style: "display:flex; gap:8px; flex-wrap:wrap;" },
+        el("button", { class: "btn ghost", style: "padding:6px 10px; font-size:12px;", onclick: renderStart }, "← Exit")
+      )
+    )
+  );
+
+  /* ---------- Question panel ---------- */
+  const qpanel = el("section", { class: "qpanel" });
+  qpanel.append(
+    el("div", { class: "q-meta" },
+      el("span", { class: `pill ${topicPillClass(q.topic)}` }, TOPICS[q.topic].mono),
+      el("span", { class: "pill" }, q.type === "tf" ? "True / False" : q.type === "ms" ? "Multi-select" : "Single answer"),
+      el("span", { class: "idx" }, `Question ${state.idx+1}`),
+      el("span", {}, `of ${state.deck.length}`)
+    ),
+    el("h2", { class: "q-stem", html: q.stem })
+  );
+
+  const opts = el("div", { class: "options" });
+  const rawOptions = q.type === "tf" ? ["True", "False"] : q.options;
+  rawOptions.forEach((text, i) => {
+    const selected = (ans?.selected || []).includes(i);
+    const submitted = !!ans?.submitted;
+    const isCorrect = q.correct.includes(i);
+    const cls = ["opt"];
+    if (q.type === "ms") cls.push("multi");
+    if (selected && !submitted) cls.push("selected");
+    if (submitted) {
+      cls.push("locked");
+      if (isCorrect) cls.push("correct");
+      else if (selected) cls.push("wrong");
+    }
+    const mark = submitted
+      ? (isCorrect ? "✓" : (selected ? "✗" : ""))
+      : "";
+    opts.append(el("div", {
+      class: cls.join(" "),
+      style: `animation-delay:${i*60}ms`,
+      onclick: () => onSelect(i)
+    },
+      el("span", { class: "num" }, letters[i]),
+      el("span", { class: "body", html: text }),
+      el("span", { class: "mark" }, mark)
+    ));
+  });
+  qpanel.append(opts);
+
+  const showSubmit = !ans?.submitted;
+  qpanel.append(el("div", { class: "q-actions" },
+    el("div", { class: "hints" },
+      el("span", {}, el("span", { class: "kbd" }, "1–4"), " select"),
+      el("span", {}, el("span", { class: "kbd" }, "Enter"), " submit"),
+      el("span", {}, el("span", { class: "kbd" }, "→"), " next")
+    ),
+    el("div", { style: "display:flex; gap:10px;" },
+      state.idx > 0 ? el("button", { class: "btn ghost", onclick: prevQ }, "← Prev") : null,
+      showSubmit
+        ? el("button", { class: "btn primary", onclick: onSubmit, disabled: (ans?.selected || []).length === 0 }, "Submit")
+        : (state.idx < state.deck.length - 1
+            ? el("button", { class: "btn primary", onclick: nextQ }, "Next →")
+            : el("button", { class: "btn primary", onclick: finishQuiz }, "Finish & score"))
+    )
+  ));
+
+  if (ans?.submitted) qpanel.append(renderDiagram(q.diagramId));
+
+  /* ---------- Explanation panel ---------- */
+  const xpanel = el("aside", { class: "xpanel" + (ans?.submitted ? "" : " empty") });
+  if (ans?.submitted) {
+    xpanel.append(
+      el("div", { class: "x-header" },
+        el("span", {}, "Result"),
+        el("span", { class: `x-verdict ${ans.correct ? "ok" : "no"}` }, ans.correct ? "Correct" : "Incorrect")
+      ),
+      el("div", { class: "x-body", html: q.explanation }),
+      el("div", { class: "x-docs" },
+        el("span", { style: "color:var(--text-muted);" }, "📖"),
+        el("a", { href: q.docUrl, target: "_blank", rel: "noopener noreferrer" }, "AWS docs →")
+      )
+    );
+  } else {
+    xpanel.append(
+      el("div", { class: "x-header" }, el("span", {}, "Explanation")),
+      el("div", {}, "Submit your answer to reveal the explanation and AWS documentation source.")
+    );
+  }
+
+  const quiz = el("div", { class: "quiz" }, rail, qpanel, xpanel);
+  shell.append(quiz);
+}
+
+/* =====================================================================
+   Answer handlers
+   ===================================================================== */
+function onSelect(i) {
+  const q = state.deck[state.idx];
+  const ans = state.answers[q.id] || { selected: [], correct: false, submitted: false };
+  if (ans.submitted) return;
+  if (q.type === "ms") {
+    if (ans.selected.includes(i)) ans.selected = ans.selected.filter(x => x !== i);
+    else ans.selected = [...ans.selected, i];
+  } else {
+    ans.selected = [i];
+  }
+  state.answers[q.id] = ans;
+  renderQuiz();
+}
+
+function onSubmit() {
+  const q = state.deck[state.idx];
+  const ans = state.answers[q.id];
+  if (!ans || ans.selected.length === 0) return;
+  ans.submitted = true;
+  ans.correct = arrEq(ans.selected, q.correct);
+  state.answers[q.id] = ans;
+  renderQuiz();
+}
+
+function nextQ() { if (state.idx < state.deck.length - 1) { state.idx++; renderQuiz(); } }
+function prevQ() { if (state.idx > 0) { state.idx--; renderQuiz(); } }
+
+/* =====================================================================
+   Finish / End screen
+   ===================================================================== */
+function finishQuiz() {
+  // Any unanswered questions count as wrong
+  state.deck.forEach(q => {
+    if (!state.answers[q.id]) state.answers[q.id] = { selected: [], correct: false, submitted: true };
+  });
+  const entry = mergeHistory(state.answers);
+  renderEnd(entry);
+}
+
+function renderEnd(entry) {
+  state.screen = "end";
+  $("#crumb").textContent = "Drill complete";
+  const shell = $("#shell");
+  shell.innerHTML = "";
+
+  const score = Object.values(state.answers).filter(a => a.correct).length;
+  const total = state.deck.length;
+  const pct = Math.round(100*score/total);
+  const prior = load();
+  const history = prior?.history || [];
+
+  // Topic breakdown
+  const breakdown = {};
+  Object.values(TOPICS).forEach(t => breakdown[t.key] = { correct: 0, total: 0 });
+  state.deck.forEach(q => {
+    const a = state.answers[q.id];
+    breakdown[q.topic].total++;
+    if (a?.correct) breakdown[q.topic].correct++;
+  });
+
+  // Sparkline
+  const sparkW = 280, sparkH = 60;
+  const values = history.map(h => h.pct);
+  const sparkPath = (() => {
+    if (values.length === 0) return "";
+    const max = 100, min = 0;
+    const step = values.length === 1 ? sparkW : sparkW / (values.length-1);
+    return values.map((v,i) => {
+      const x = i*step;
+      const y = sparkH - ((v-min)/(max-min))*sparkH;
+      return `${i===0?"M":"L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+  })();
+
+  const hero = el("div", { class: "result-hero" },
+    el("div", {},
+      el("div", { class: "eyebrow" }, "SCORE"),
+      el("div", { class: "metric" },
+        el("div", { class: "big" }, `${pct}%`),
+        el("div", { class: "sub" }, `${score} correct of ${total}`)
+      ),
+      el("div", { style: "margin-top:18px; color:var(--text-muted); font-size:13px; max-width:44ch;" },
+        pct >= 85
+          ? "Solid. Most of this is hardening into recall territory — focus your next drill on the topics that dipped below 85%."
+          : pct >= 65
+            ? "Decent footing, but scattered gaps. Check the topic breakdown below and hit the weakest area first."
+            : "Early days. Re-read the cited AWS docs for the wrong answers, then run this drill again in a day or two — retrieval beats re-reading."
+      )
+    ),
+    el("div", { class: "spark-box" },
+      el("div", { class: "spark-header" },
+        el("span", {}, "Session history"),
+        el("span", {}, `${history.length} run${history.length===1?"":"s"}`)
+      ),
+      el("svg", { class: "spark", viewBox: `0 0 ${sparkW} ${sparkH}`, preserveAspectRatio: "none" },
+        (function(){
+          const frag = document.createDocumentFragment();
+          // horizontal guides
+          [25,50,75].forEach(p => {
+            const y = sparkH - (p/100)*sparkH;
+            const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            ln.setAttribute("x1", 0); ln.setAttribute("x2", sparkW);
+            ln.setAttribute("y1", y); ln.setAttribute("y2", y);
+            ln.setAttribute("stroke", "#3B4754"); ln.setAttribute("stroke-dasharray", "2,3");
+            ln.setAttribute("stroke-width", "0.6");
+            frag.append(ln);
+          });
+          if (sparkPath) {
+            const pth = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            pth.setAttribute("d", sparkPath);
+            pth.setAttribute("fill", "none");
+            pth.setAttribute("stroke", "#FF9900");
+            pth.setAttribute("stroke-width", "1.8");
+            pth.setAttribute("stroke-linecap", "round");
+            pth.setAttribute("stroke-linejoin", "round");
+            frag.append(pth);
+            // final point dot
+            const last = values[values.length-1];
+            const lastX = (values.length === 1 ? sparkW : sparkW);
+            const lastY = sparkH - (last/100)*sparkH;
+            const dot = document.createElementNS("http://www.w3.org/2000/svg","circle");
+            dot.setAttribute("cx", lastX); dot.setAttribute("cy", lastY);
+            dot.setAttribute("r", 3); dot.setAttribute("fill", "#FF9900");
+            frag.append(dot);
+          }
+          return frag;
+        })()
+      ),
+      el("div", { style: "display:flex;justify-content:space-between;margin-top:8px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-muted);" },
+        el("span", {}, "0%"), el("span", {}, "100%")
+      )
+    )
+  );
+
+  const brk = el("div", { class: "topic-breakdown" });
+  Object.entries(breakdown).forEach(([k, v]) => {
+    const t = TOPICS[k];
+    const p = v.total ? Math.round(100*v.correct/v.total) : 0;
+    const barColor = p >= 80 ? "var(--green)" : p >= 60 ? "var(--accent)" : "var(--red)";
+    brk.append(el("div", { class: "breakdown-tile" },
+      el("h5", {}, el("span", { class: "badge", style: `background:var(--tile-${k==="storage"?"stg":k}); width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700; clip-path:polygon(25% 5%, 75% 5%, 98% 50%, 75% 95%, 25% 95%, 2% 50%);` }, t.mono), t.label),
+      el("div", {}, el("span", { class: "score" }, `${v.correct}/${v.total}`), el("span", { class: "pct" }, `${p}%`)),
+      el("div", { class: "bar" }, el("span", { style: `width:${p}%; background:${barColor};` }))
+    ));
+  });
+
+  const wrongIds = state.deck.filter(q => !state.answers[q.id]?.correct).map(q => q.id);
+
+  const actions = el("div", { class: "result-actions" },
+    el("button", { class: "btn primary", onclick: () => { state.screen = "start"; renderStart(); } }, "← New drill"),
+    wrongIds.length
+      ? el("button", { class: "btn", onclick: () => retryWrong(wrongIds) }, `↻ Retry ${wrongIds.length} wrong`)
+      : null,
+    el("button", { class: "btn ghost", onclick: () => { state.idx = 0; renderQuiz(); } }, "Review answers")
+  );
+
+  shell.append(hero, brk, actions);
+}
+
+function retryWrong(ids) {
+  state.deck = QUESTIONS.filter(q => ids.includes(q.id)).map(shuffleOptions);
+  state.idx = 0;
+  state.answers = {};
+  renderQuiz();
+  runBoot();
+}
+
+/* =====================================================================
+   Keyboard shortcuts
+   ===================================================================== */
+document.addEventListener("keydown", (e) => {
+  if (state.screen === "start") {
+    if (e.key === "Enter") { e.preventDefault(); onBegin(); }
+    return;
+  }
+  if (state.screen !== "quiz") return;
+  const q = state.deck[state.idx];
+  const ans = state.answers[q.id];
+  const nOpts = q.type === "tf" ? 2 : q.options.length;
+  if (/^[1-5]$/.test(e.key)) {
+    const i = parseInt(e.key,10) - 1;
+    if (i < nOpts) { e.preventDefault(); onSelect(i); }
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    if (!ans?.submitted) onSubmit();
+    else if (state.idx < state.deck.length - 1) nextQ();
+    else finishQuiz();
+  } else if (e.key === "ArrowRight") {
+    e.preventDefault();
+    if (state.idx < state.deck.length - 1) nextQ();
+    else if (ans?.submitted) finishQuiz();
+  } else if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    prevQ();
+  }
+});
+
+/* =====================================================================
+   Init
+   ===================================================================== */
+renderStart();
+runBoot();
+</script>
+
+</body>
+</html>
