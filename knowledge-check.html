@@ -1484,8 +1484,8 @@ const DIAGRAMS = {
   "elb-alb-routing":       { src: "images/_full/elb-alb-routing.png",       page: 111, title: "ALB HTTP path routing" },
   "elb-alb-query-routing": { src: "images/_full/elb-alb-query-routing.png", page: 113, title: "ALB query-string routing" },
   "elb-x-forwarded-for":   { src: "images/_full/elb-x-forwarded-for.png",   page: 114, title: "ALB X-Forwarded-For" },
-  "elb-nlb-targets":       { src: "images/_full/elb-nlb-targets.png",       page: 117, title: "NLB target group types" },
-  "elb-gwlb":              { src: "images/_full/elb-gwlb.png",              page: 118, title: "Gateway Load Balancer" },
+  "elb-nlb-targets":       { src: "images/_full/elb-nlb-targets.png",       page: 116, title: "NLB target group types" },
+  "elb-gwlb":              { src: "images/_full/elb-gwlb.png",              page: 117, title: "Gateway Load Balancer" },
   "elb-cross-zone":        { src: "images/_full/elb-cross-zone.png",        page: 122, title: "Cross-zone load balancing" },
   "elb-sni":               { src: "images/_full/elb-sni.png",               page: 126, title: "SSL SNI (multi-cert)" },
   "elb-connection-drain":  { src: "images/_full/elb-connection-drain.png",  page: 128, title: "Connection draining / deregistration delay" },
@@ -1711,7 +1711,7 @@ function onBegin() {
   }
   if (state.order === "random") pool = shuffle(pool);
   else {
-    const order = ["iam","ec2","storage"];
+    const order = Object.keys(TOPICS);
     pool.sort((a,b) => order.indexOf(a.topic) - order.indexOf(b.topic));
   }
   state.deck = pool.map(shuffleOptions);
@@ -1853,7 +1853,7 @@ function renderQuiz() {
     )
   ));
 
-  if (ans?.submitted) qpanel.append(renderDiagram(q.diagramId));
+  if (ans?.submitted) { const d = renderDiagram(q.diagramId); if (d) qpanel.append(d); }
 
   /* ---------- Explanation panel ---------- */
   const xpanel = el("aside", { class: "xpanel" + (ans?.submitted ? "" : " empty") });
